@@ -1,3 +1,4 @@
+import Footer from "./components/Footer";
 import Hero from "./components/Hero";
 import HowItWorks from "./components/HowItWorks";
 import Navbar from "./components/Nabvar";
@@ -16,6 +17,7 @@ export default function HomePage() {
         <HowItWorks></HowItWorks>
         <WhyDonateBlood></WhyDonateBlood>
         <UrgentBlood></UrgentBlood>
+        <Footer></Footer>
       </main>
     </div>
   );
