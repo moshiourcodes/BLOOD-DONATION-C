@@ -1,4 +1,3 @@
-
 "use client";
 
 import Link from "next/link";
@@ -11,6 +10,7 @@ import {
   Search,
   UserRoundPlus,
   ArrowRight,
+  ArrowLeft,
   Code2,
   Database,
   Globe,
@@ -85,21 +85,33 @@ const fadeUp = {
 export default function AboutPage() {
   return (
     <main className="min-h-screen overflow-hidden bg-white">
-
       {/* HERO SECTION */}
-      <section className="relative bg-[#FFF5F6] px-5 py-16 sm:px-8 lg:py-20">
+      <section className="relative bg-[#FFF5F6] px-5 py-8 sm:px-8 lg:py-10">
         <div className="mx-auto max-w-[1180px]">
+          {/* BACK TO HOME BUTTON */}
+          <motion.div
+            initial={{ opacity: 0, x: -15 }}
+            animate={{ opacity: 1, x: 0 }}
+            transition={{ duration: 0.5 }}
+          >
+            <Link
+              href="/"
+              className="inline-flex h-10 items-center gap-2 rounded-xl border border-[#E9AAB0] bg-white px-4 text-sm font-semibold text-[#B90019] shadow-sm transition-all duration-300 hover:-translate-x-1 hover:bg-[#C90019] hover:text-white"
+            >
+              <ArrowLeft size={17} />
+              Back to Home
+            </Link>
+          </motion.div>
+
+          {/* HERO CONTENT */}
           <motion.div
             initial="hidden"
             animate="visible"
             variants={fadeUp}
-            className="mx-auto max-w-[760px] text-center"
+            className="mx-auto max-w-[760px] py-10 text-center sm:py-12"
           >
             <div className="mx-auto mb-5 flex h-16 w-16 items-center justify-center rounded-2xl bg-[#C90019] shadow-lg shadow-red-200">
-              <Droplet
-                size={34}
-                className="fill-white text-white"
-              />
+              <Droplet size={34} className="fill-white text-white" />
             </div>
 
             <p className="text-xs font-bold uppercase tracking-[3px] text-[#B90019]">
@@ -108,16 +120,14 @@ export default function AboutPage() {
 
             <h1 className="mt-4 text-4xl font-extrabold tracking-tight text-[#151C28] sm:text-5xl">
               Every Drop Can
-              <span className="block text-[#C90019]">
-                Make a Difference.
-              </span>
+              <span className="block text-[#C90019]">Make a Difference.</span>
             </h1>
 
             <p className="mx-auto mt-5 max-w-[650px] text-sm leading-7 text-gray-600 sm:text-base">
-              BloodBondu is a blood donation platform designed to connect
-              blood donors with people who urgently need blood. Our goal
-              is to make finding donors and coordinating blood donations
-              easier and more accessible.
+              BloodBondu is a blood donation platform designed to connect blood
+              donors with people who urgently need blood. Our goal is to make
+              finding donors and coordinating blood donations easier and more
+              accessible.
             </p>
 
             <div className="mt-8 flex flex-wrap justify-center gap-4">
@@ -144,7 +154,6 @@ export default function AboutPage() {
       {/* ABOUT CONTENT */}
       <section className="px-5 py-14 sm:px-8 lg:py-20">
         <div className="mx-auto grid max-w-[1100px] items-center gap-10 md:grid-cols-2">
-
           <motion.div
             initial="hidden"
             whileInView="visible"
@@ -157,22 +166,20 @@ export default function AboutPage() {
 
             <h2 className="mt-3 text-3xl font-extrabold leading-tight text-[#151C28]">
               Connecting Donors.
-              <span className="block text-[#C90019]">
-                Supporting Lives.
-              </span>
+              <span className="block text-[#C90019]">Supporting Lives.</span>
             </h2>
 
             <p className="mt-5 text-sm leading-7 text-gray-600">
-              BloodBondu is developed to make blood donation coordination
-              more convenient through a digital platform. People can
-              discover donation opportunities, create blood requests,
-              and connect with a community of donors.
+              BloodBondu is developed to make blood donation coordination more
+              convenient through a digital platform. People can discover
+              donation opportunities, create blood requests, and connect with a
+              community of donors.
             </p>
 
             <p className="mt-4 text-sm leading-7 text-gray-600">
-              The platform also provides dedicated roles for donors,
-              volunteers, and administrators so that donation requests
-              can be managed in an organized way.
+              The platform also provides dedicated roles for donors, volunteers,
+              and administrators so that donation requests can be managed in an
+              organized way.
             </p>
           </motion.div>
 
@@ -195,9 +202,9 @@ export default function AboutPage() {
               </h3>
 
               <p className="text-sm leading-7 text-gray-700">
-                To build a helpful and accessible community where
-                people can connect through blood donation and support
-                those who need it most.
+                To build a helpful and accessible community where people can
+                connect through blood donation and support those who need it
+                most.
               </p>
 
               <div className="border-t border-[#E9C7CA] pt-5">
@@ -254,10 +261,7 @@ export default function AboutPage() {
                   className="rounded-2xl border border-gray-100 bg-white p-6 shadow-sm transition-shadow hover:shadow-md"
                 >
                   <div className="mb-5 flex h-12 w-12 items-center justify-center rounded-xl bg-[#FFF0F1]">
-                    <Icon
-                      size={24}
-                      className="text-[#C90019]"
-                    />
+                    <Icon size={24} className="text-[#C90019]" />
                   </div>
 
                   <h3 className="text-base font-extrabold text-[#151C28]">
@@ -358,18 +362,15 @@ export default function AboutPage() {
           transition={{ duration: 0.6 }}
           className="mx-auto max-w-[1100px] rounded-2xl bg-[#C90019] px-6 py-12 text-center sm:px-10"
         >
-          <Heart
-            size={35}
-            className="mx-auto mb-4 fill-white text-white"
-          />
+          <Heart size={35} className="mx-auto mb-4 fill-white text-white" />
 
           <h2 className="text-2xl font-extrabold text-white sm:text-3xl">
             Be Someone&apos;s Lifeline Today
           </h2>
 
           <p className="mx-auto mt-3 max-w-[550px] text-sm leading-6 text-white/90">
-            Join BloodBondu and become part of a community that
-            believes every drop of blood can make a difference.
+            Join BloodBondu and become part of a community that believes every
+            drop of blood can make a difference.
           </p>
 
           <Link

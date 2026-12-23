@@ -2,6 +2,7 @@
 "use client";
 
 import { useState } from "react";
+import Link from "next/link";
 import { motion } from "framer-motion";
 import {
   Mail,
@@ -11,6 +12,7 @@ import {
   Heart,
   Clock,
   MessageCircle,
+  ArrowLeft,
 } from "lucide-react";
 
 export default function ContactPage() {
@@ -26,7 +28,6 @@ export default function ContactPage() {
   const handleSubmit = (event: React.FormEvent<HTMLFormElement>) => {
     event.preventDefault();
 
-    // Frontend-only form. Connect an API before using it to send messages.
     setSubmitted(true);
     setForm({
       name: "",
@@ -61,31 +62,50 @@ export default function ContactPage() {
     <main className="min-h-screen overflow-hidden bg-white">
 
       {/* HERO */}
-      <section className="bg-[#FFF5F6] px-5 py-16 sm:px-8 lg:py-20">
-        <motion.div
-          initial={{ opacity: 0, y: 25 }}
-          animate={{ opacity: 1, y: 0 }}
-          transition={{ duration: 0.6 }}
-          className="mx-auto max-w-[750px] text-center"
-        >
-          <div className="mx-auto mb-5 flex h-14 w-14 items-center justify-center rounded-2xl bg-[#C90019] shadow-lg shadow-red-200">
-            <MessageCircle size={27} className="text-white" />
-          </div>
+      <section className="bg-[#FFF5F6] px-5 py-8 sm:px-8 lg:py-10">
+        <div className="mx-auto max-w-[1100px]">
 
-          <p className="text-xs font-bold uppercase tracking-[3px] text-[#C90019]">
-            Get In Touch
-          </p>
+          {/* BACK TO HOME BUTTON */}
+          <motion.div
+            initial={{ opacity: 0, x: -15 }}
+            animate={{ opacity: 1, x: 0 }}
+            transition={{ duration: 0.5 }}
+          >
+            <Link
+              href="/"
+              className="inline-flex h-10 items-center gap-2 rounded-xl border border-[#E9AAB0] bg-white px-4 text-sm font-semibold text-[#B90019] shadow-sm transition-all duration-300 hover:-translate-x-1 hover:bg-[#C90019] hover:text-white"
+            >
+              <ArrowLeft size={17} />
+              Back to Home
+            </Link>
+          </motion.div>
 
-          <h1 className="mt-4 text-4xl font-extrabold tracking-tight text-[#151C28] sm:text-5xl">
-            Contact <span className="text-[#C90019]">Us</span>
-          </h1>
+          {/* HERO CONTENT */}
+          <motion.div
+            initial={{ opacity: 0, y: 25 }}
+            animate={{ opacity: 1, y: 0 }}
+            transition={{ duration: 0.6 }}
+            className="mx-auto max-w-[750px] py-10 text-center sm:py-12"
+          >
+            <div className="mx-auto mb-5 flex h-14 w-14 items-center justify-center rounded-2xl bg-[#C90019] shadow-lg shadow-red-200">
+              <MessageCircle size={27} className="text-white" />
+            </div>
 
-          <p className="mx-auto mt-5 max-w-[600px] text-sm leading-7 text-gray-600 sm:text-base">
-            Have a question about BloodBondu? Need help with blood
-            donation requests or finding donors? We are here to help.
-            Send us a message and get in touch with our team.
-          </p>
-        </motion.div>
+            <p className="text-xs font-bold uppercase tracking-[3px] text-[#C90019]">
+              Get In Touch
+            </p>
+
+            <h1 className="mt-4 text-4xl font-extrabold tracking-tight text-[#151C28] sm:text-5xl">
+              Contact <span className="text-[#C90019]">Us</span>
+            </h1>
+
+            <p className="mx-auto mt-5 max-w-[600px] text-sm leading-7 text-gray-600 sm:text-base">
+              Have a question about BloodBondu? Need help with blood
+              donation requests or finding donors? We are here to help.
+              Send us a message and get in touch with our team.
+            </p>
+          </motion.div>
+        </div>
       </section>
 
       {/* CONTACT CONTENT */}
@@ -306,13 +326,13 @@ export default function ContactPage() {
             </p>
           </div>
 
-          <a
+          <Link
             href="/sign-up"
             className="inline-flex h-11 shrink-0 items-center gap-2 rounded-xl bg-[#C90019] px-5 text-sm font-bold text-white transition hover:bg-[#A90016]"
           >
             <Heart size={17} />
             Join as a Donor
-          </a>
+          </Link>
         </div>
       </section>
     </main>
