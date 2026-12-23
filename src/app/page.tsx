@@ -1,5 +1,6 @@
 import Hero from "./components/Hero";
 import Navbar from "./components/Nabvar";
+import SearchBlood from "./components/SearchBlood";
 
 export default function HomePage() {
   return (
@@ -8,6 +9,7 @@ export default function HomePage() {
 
       <main className="w-full bg-white">
         <Hero></Hero>
+        <SearchBlood></SearchBlood>
       </main>
     </div>
   );
