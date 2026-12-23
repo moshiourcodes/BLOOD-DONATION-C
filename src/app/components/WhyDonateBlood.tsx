@@ -15,7 +15,7 @@ const benefits = [
     title: "Safe & Healthy",
     description:
       "A safe process that also helps keep your own health in check.",
-    iconClass: "fill-[#A94313] text-[#A94313]",
+    iconClass: "text-[#A94313]",
   },
   {
     icon: Leaf,
@@ -34,14 +34,14 @@ export default function WhyDonateBlood() {
         {/* LEFT IMAGE */}
         <div className="relative mx-auto w-full max-w-[460px]">
 
-          {/* Red decorative shape */}
+          {/* Red decorative background */}
           <div className="absolute -left-2 -top-3 h-[95%] w-[95%] rounded-[55px_45px_55px_45px] bg-[#C90019]" />
 
-          {/* Image container */}
+          {/* Blood donation image */}
           <div className="relative z-10 h-[230px] w-full overflow-hidden rounded-[38px] border-[3px] border-white sm:h-[260px]">
             <Image
-              src="/why-donate-blood.jpeg"
-              alt="Hands holding a red blood drop"
+              src="/blood-donation-picture.png"
+              alt="Hands holding a red blood drop with a white heart"
               fill
               priority
               sizes="(max-width: 768px) 90vw, 460px"

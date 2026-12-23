@@ -1,4 +1,3 @@
-
 import Link from "next/link";
 import Image from "next/image";
 import {
@@ -33,16 +32,12 @@ export default function Hero() {
   return (
     <section className="w-full overflow-hidden bg-white">
       <div className="mx-auto grid min-h-[470px] w-full max-w-[1180px] grid-cols-1 items-center gap-8 px-6 py-10 md:grid-cols-2 md:px-10 lg:gap-10 lg:px-12 lg:py-8">
-
         {/* LEFT CONTENT */}
         <div className="relative z-10 flex flex-col items-start">
-
           {/* Badge */}
           <div className="mb-5 inline-flex items-center gap-2 rounded-full bg-[#FFF0F1] px-4 py-2">
-            <Heart
-              size={15}
-              className="fill-[#C90019] text-[#C90019]"
-            />
+            <Heart size={15} className="fill-[#C90019] text-[#C90019]" />
+
             <span className="text-[12px] font-semibold text-[#B90019]">
               Save Lives, Donate Blood
             </span>
@@ -88,10 +83,7 @@ export default function Hero() {
               const Icon = stat.icon;
 
               return (
-                <div
-                  key={stat.label}
-                  className="flex items-center gap-3"
-                >
+                <div key={stat.label} className="flex items-center gap-3">
                   <div className="flex h-[48px] w-[48px] shrink-0 items-center justify-center rounded-full bg-[#FFF0F1]">
                     <Icon
                       size={23}
@@ -117,7 +109,6 @@ export default function Hero() {
 
         {/* RIGHT IMAGE SECTION */}
         <div className="relative mx-auto flex h-[420px] w-full max-w-[520px] items-center justify-center">
-
           {/* Pink decorative background */}
           <div className="absolute left-[4%] top-[8%] h-[78%] w-[90%] rounded-[35%_25%_35%_25%] bg-[#FFF0F2]" />
 
@@ -127,33 +118,27 @@ export default function Hero() {
           <div className="absolute -right-[1%] top-[40%] h-[95px] w-[120px] rounded-full border border-dashed border-[#EFA5AD] opacity-80" />
 
           {/* BLOOD DONATION IMAGE */}
-          <div className="relative z-10 flex h-[370px] w-full items-center justify-center">
+          <div className="relative z-10 h-[370px] w-full">
             <Image
-              src="/blood-donation.jpeg"
+              src="/blood-picture.png"
               alt="Blood donation illustration showing helping hands and a blood bag"
-              width={600}
-              height={400}
+              fill
               priority
               sizes="(max-width: 768px) 90vw, 520px"
-              className="h-full w-full object-contain"
+              className="object-contain object-center"
             />
           </div>
 
           {/* Floating heart */}
           <div className="absolute left-[3%] top-[29%] z-20 flex h-[60px] w-[65px] items-center justify-center rounded-[20px] bg-[#E92E43] shadow-lg">
-            <Heart
-              size={29}
-              className="fill-white text-white"
-            />
+            <Heart size={29} className="fill-white text-white" />
           </div>
 
           {/* Urgent blood card */}
           <div className="absolute right-0 top-[5%] z-20 w-[165px] rounded-[14px] bg-white px-4 py-3 shadow-[0_8px_25px_rgba(0,0,0,0.10)]">
             <div className="flex items-center gap-2">
-              <Droplet
-                size={15}
-                className="fill-[#C90019] text-[#C90019]"
-              />
+              <Droplet size={15} className="fill-[#C90019] text-[#C90019]" />
+
               <span className="text-[12px] font-bold text-[#171717]">
                 A+ Blood Needed
               </span>
@@ -161,16 +146,13 @@ export default function Hero() {
 
             <div className="mt-2 flex items-center gap-2">
               <MapPin size={14} className="text-[#444444]" />
-              <span className="text-[12px] text-[#333333]">
-                Dhaka, Mirpur
-              </span>
+
+              <span className="text-[12px] text-[#333333]">Dhaka, Mirpur</span>
             </div>
 
             <div className="mt-2 flex items-center gap-2">
-              <AlertCircle
-                size={14}
-                className="text-[#C90019]"
-              />
+              <AlertCircle size={14} className="text-[#C90019]" />
+
               <span className="text-[12px] font-bold text-[#C90019]">
                 Urgent
               </span>

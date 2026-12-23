@@ -2,6 +2,7 @@ import Hero from "./components/Hero";
 import HowItWorks from "./components/HowItWorks";
 import Navbar from "./components/Nabvar";
 import SearchBlood from "./components/SearchBlood";
+import UrgentBlood from "./components/UrgentBlood";
 import WhyDonateBlood from "./components/WhyDonateBlood";
 
 export default function HomePage() {
@@ -14,6 +15,7 @@ export default function HomePage() {
         <SearchBlood></SearchBlood>
         <HowItWorks></HowItWorks>
         <WhyDonateBlood></WhyDonateBlood>
+        <UrgentBlood></UrgentBlood>
       </main>
     </div>
   );
