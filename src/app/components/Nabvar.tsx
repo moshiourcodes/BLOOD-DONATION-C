@@ -237,13 +237,13 @@ export default function Navbar() {
 
   return (
     <>
-      <header className="fixed inset-x-0 top-0 z-50 h-[76px] w-screen bg-white text-[#171717] shadow-[0_1px_4px_rgba(0,0,0,0.06)]">
-        <nav className="mx-auto flex h-full w-full max-w-[1344px] items-center justify-between px-6 sm:px-8 lg:px-10">
+      <header className="fixed inset-x-0 top-0 z-50 h-19 w-screen bg-white text-[#171717] shadow-[0_1px_4px_rgba(0,0,0,0.06)]">
+        <nav className="mx-auto flex h-full w-full max-w-336 items-center justify-between px-6 sm:px-8 lg:px-10">
 
           {/* Logo */}
           <Link
             href="/"
-            className="flex shrink-0 items-center gap-[6px]"
+            className="flex shrink-0 items-center gap-1.5"
             aria-label="BloodBondu Home"
           >
             <Droplet
@@ -258,7 +258,7 @@ export default function Navbar() {
           </Link>
 
           {/* Desktop links */}
-          <div className="hidden items-center gap-[5px] lg:flex">
+          <div className="hidden items-center gap-1.25 lg:flex">
             {isPending ? (
               <div className="h-9 w-64 animate-pulse rounded-lg bg-gray-100" />
             ) : (
@@ -266,7 +266,7 @@ export default function Navbar() {
                 <Link
                   key={link.href}
                   href={link.href}
-                  className={`whitespace-nowrap rounded-[11px] px-[12px] py-[9px] text-[12px] font-semibold transition-colors duration-200 ${
+                  className={`whitespace-nowrap rounded-[11px] px-3 py-2.25 text-[12px] font-semibold transition-colors duration-200 ${
                     isActive(link.href)
                       ? "bg-[#FFF0F1] text-[#B90019]"
                       : "text-[#171717] hover:bg-[#FFF0F1] hover:text-[#B90019]"
@@ -279,14 +279,14 @@ export default function Navbar() {
           </div>
 
           {/* Desktop authentication buttons */}
-          <div className="hidden shrink-0 items-center gap-[10px] lg:flex">
+          <div className="hidden shrink-0 items-center gap-2.5 lg:flex">
             {isPending ? (
               <div className="h-9 w-32 animate-pulse rounded-full bg-gray-100" />
             ) : isLoggedIn ? (
               <>
                 <Link
                   href="/dashboard"
-                  className={`flex h-[33px] items-center gap-2 rounded-full border px-[15px] text-[12px] font-semibold transition-colors ${
+                  className={`flex h-[33px] items-center gap-2 rounded-full border px-3.75 text-[12px] font-semibold transition-colors ${
                     pathname.startsWith("/dashboard")
                       ? "border-[#B90019] bg-[#FFF0F1] text-[#B90019]"
                       : "border-[#B90019] text-[#A90017] hover:bg-[#FFF0F1]"
@@ -411,7 +411,7 @@ export default function Navbar() {
       </header>
 
       {/* Space reserved for fixed navbar */}
-      <div aria-hidden="true" className="h-[76px] w-full" />
+      <div aria-hidden="true" className="h-19 w-full" />
     </>
   );
 }
