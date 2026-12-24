@@ -13,6 +13,7 @@ import {
   Heart,
   Hospital,
   Info,
+  LoaderCircle,
   MapPin,
   Phone,
   Rocket,
@@ -62,6 +63,18 @@ const initialRequestForm: RequestForm = {
   urgency: "Emergency",
   additionalInformation: "",
 };
+
+const BLOOD_REQUEST_API_URL =
+  "http://localhost:8080/api/v1/blood-requests";
+
+interface BloodRequestApiResponse {
+  success?: boolean;
+  message?: string;
+  data?: { id?: string; _id?: string };
+}
+
+const hasSavedId = (data?: BloodRequestApiResponse["data"]): boolean =>
+  Boolean(data?.id || data?._id);
 
 const initialDonateForm: DonateForm = {
   name: "",
@@ -159,7 +172,11 @@ export default function BloodRequestPage() {
   const [donateForm, setDonateForm] = useState<DonateForm>(initialDonateForm);
 
   const [successMessage, setSuccessMessage] = useState("");
-
+  const [requestSubmitting, setRequestSubmitting] = useState(false);
+  const [requestFeedback, setRequestFeedback] = useState<{
+    type: "success" | "error";
+    text: string;
+  } | null>(null);
   const updateRequest = <K extends keyof RequestForm>(
     field: K,
     value: RequestForm[K],
@@ -180,11 +197,105 @@ export default function BloodRequestPage() {
     }));
   };
 
-  const handleRequestSubmit = (event: React.FormEvent<HTMLFormElement>) => {
+  const handleRequestSubmit = async (
+    event: React.FormEvent<HTMLFormElement>,
+  ) => {
     event.preventDefault();
-    setSuccessMessage(
-      "Your blood request form passed frontend validation. Backend integration will be added in the next phase.",
-    );
+    if (requestSubmitting) return;
+
+    setRequestFeedback(null);
+
+    const requiredFields: (keyof RequestForm)[] = [
+      "patientName",
+      "patientAge",
+      "gender",
+      "bloodGroup",
+      "unitsNeeded",
+      "patientType",
+      "hospitalName",
+      "location",
+      "requiredDate",
+      "urgency",
+    ];
+
+    if (
+      requiredFields.some((field) => !String(requestForm[field]).trim())
+    ) {
+      setRequestFeedback({
+        type: "error",
+        text: "Please complete all required fields.",
+      });
+      return;
+    }
+
+    const age = Number(requestForm.patientAge);
+    const units = Number(requestForm.unitsNeeded);
+    if (!Number.isInteger(age) || age < 0 || age > 120) {
+      setRequestFeedback({
+        type: "error",
+        text: "Patient age must be between 0 and 120.",
+      });
+      return;
+    }
+    if (!Number.isInteger(units) || units < 1 || units > 100) {
+      setRequestFeedback({
+        type: "error",
+        text: "Units needed must be between 1 and 100.",
+      });
+      return;
+    }
+
+    setRequestSubmitting(true);
+
+    try {
+      const response = await fetch(BLOOD_REQUEST_API_URL, {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({
+          patientName: requestForm.patientName.trim(),
+          patientAge: age,
+          gender: requestForm.gender,
+          bloodGroup: requestForm.bloodGroup,
+          unitsNeeded: units,
+          patientType: requestForm.patientType,
+          hospitalName: requestForm.hospitalName.trim(),
+          location: requestForm.location.trim(),
+          requiredDate: requestForm.requiredDate,
+          urgency: requestForm.urgency,
+          additionalInformation: requestForm.additionalInformation.trim(),
+        }),
+      });
+
+      let result: BloodRequestApiResponse | null = null;
+      try {
+        result = (await response.json()) as BloodRequestApiResponse;
+      } catch {
+        result = null;
+      }
+
+      if (!response.ok || !result?.success || !hasSavedId(result.data)) {
+        setRequestFeedback({
+          type: "error",
+          text:
+            result?.message ||
+            `Blood request could not be submitted (HTTP ${response.status}). Please try again.`,
+        });
+        return;
+      }
+
+      setRequestFeedback({
+        type: "success",
+        text: "Your blood request has been saved successfully.",
+      });
+      setRequestForm(initialRequestForm);
+    } catch {
+      setRequestFeedback({
+        type: "error",
+        text: "Unable to connect to the server. Please check your connection and try again.",
+      });
+    } finally {
+      setRequestSubmitting(false);
+    }
   };
 
   const handleDonateSubmit = (event: React.FormEvent<HTMLFormElement>) => {
@@ -198,6 +309,7 @@ export default function BloodRequestPage() {
     setRequestForm(initialRequestForm);
     setDonateForm(initialDonateForm);
     setSuccessMessage("");
+    setRequestFeedback(null);
   };
 
   const bloodGroups = ["A+", "A-", "B+", "B-", "AB+", "AB-", "O+", "O-"];
@@ -241,6 +353,7 @@ export default function BloodRequestPage() {
               onClick={() => {
                 setActiveTab("request");
                 setSuccessMessage("");
+                setRequestFeedback(null);
               }}
               className={`flex h-11 items-center justify-center gap-2 rounded-lg px-3 text-xs font-bold transition sm:text-sm ${
                 activeTab === "request"
@@ -257,6 +370,7 @@ export default function BloodRequestPage() {
               onClick={() => {
                 setActiveTab("donate");
                 setSuccessMessage("");
+                setRequestFeedback(null);
               }}
               className={`flex h-11 items-center justify-center gap-2 rounded-lg px-3 text-xs font-bold transition sm:text-sm ${
                 activeTab === "donate"
@@ -300,28 +414,60 @@ export default function BloodRequestPage() {
           </div>
 
           <div className="p-4 sm:p-5">
-            {successMessage && (
+            {(activeTab === "request"
+              ? requestFeedback?.text
+              : successMessage) && (
               <div
-                role="status"
-                className="mb-4 flex items-start gap-2 rounded-lg border border-green-200 bg-green-50 p-3"
+                role={activeTab === "request" && requestFeedback?.type === "error" ? "alert" : "status"}
+                className={`mb-4 flex items-start gap-2 rounded-lg border p-3 ${
+                  activeTab === "request" && requestFeedback?.type === "error"
+                    ? "border-red-200 bg-red-50"
+                    : "border-green-200 bg-green-50"
+                }`}
               >
                 <CheckCircle2
                   size={18}
-                  className="mt-0.5 shrink-0 text-green-600"
+                  className={`mt-0.5 shrink-0 ${
+                    activeTab === "request" && requestFeedback?.type === "error"
+                      ? "text-red-600"
+                      : "text-green-600"
+                  }`}
                 />
 
                 <div>
-                  <p className="text-xs font-bold text-green-800">
-                    Frontend validation successful
+                  <p
+                    className={`text-xs font-bold ${
+                      activeTab === "request" && requestFeedback?.type === "error"
+                        ? "text-red-800"
+                        : "text-green-800"
+                    }`}
+                  >
+                    {activeTab === "request"
+                      ? requestFeedback?.type === "error"
+                        ? "Unable to submit blood request"
+                        : "Blood request submitted"
+                      : "Frontend validation successful"}
                   </p>
-                  <p className="mt-1 text-[11px] leading-5 text-green-700">
-                    {successMessage}
+                  <p
+                    className={`mt-1 text-[11px] leading-5 ${
+                      activeTab === "request" && requestFeedback?.type === "error"
+                        ? "text-red-700"
+                        : "text-green-700"
+                    }`}
+                  >
+                    {activeTab === "request"
+                      ? requestFeedback?.text
+                      : successMessage}
                   </p>
                 </div>
 
                 <button
                   type="button"
-                  onClick={() => setSuccessMessage("")}
+                  onClick={() =>
+                    activeTab === "request"
+                      ? setRequestFeedback(null)
+                      : setSuccessMessage("")
+                  }
                   className="ml-auto text-green-700"
                   aria-label="Dismiss message"
                 >
@@ -481,7 +627,11 @@ export default function BloodRequestPage() {
                       <input
                         required
                         type="date"
-                        min={new Date().toISOString().split("T")[0]}
+                        onFocus={(event) => {
+                          event.currentTarget.min = new Date()
+                            .toISOString()
+                            .split("T")[0];
+                        }}
                         value={requestForm.requiredDate}
                         onChange={(event) =>
                           updateRequest("requiredDate", event.target.value)
@@ -568,10 +718,21 @@ export default function BloodRequestPage() {
 
                   <button
                     type="submit"
-                    className="inline-flex h-10 items-center justify-center gap-2 rounded-lg bg-[#C90019] px-6 text-xs font-bold text-white shadow-sm transition hover:bg-[#A90015]"
+                    disabled={requestSubmitting}
+                    aria-busy={requestSubmitting}
+                    className="inline-flex h-10 items-center justify-center gap-2 rounded-lg bg-[#C90019] px-6 text-xs font-bold text-white shadow-sm transition hover:bg-[#A90015] disabled:cursor-not-allowed disabled:opacity-60"
                   >
-                    <Send size={15} />
-                    Submit Blood Request
+                    {requestSubmitting ? (
+                      <>
+                        <LoaderCircle size={15} className="animate-spin" />
+                        Submitting...
+                      </>
+                    ) : (
+                      <>
+                        <Send size={15} />
+                        Submit Blood Request
+                      </>
+                    )}
                   </button>
                 </div>
               </form>
