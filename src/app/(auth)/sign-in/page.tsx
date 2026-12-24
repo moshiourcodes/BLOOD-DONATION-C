@@ -15,6 +15,13 @@ import {
 } from "lucide-react";
 import { authClient } from "@/lib/auth-client";
 
+/** Only accept same-origin relative paths to avoid open redirects. */
+const getRedirectTarget = (): string => {
+  const raw = new URLSearchParams(window.location.search).get("redirect");
+  if (!raw || !raw.startsWith("/") || raw.startsWith("//")) return "/";
+  return raw;
+};
+
 export default function SignInPage() {
   const router = useRouter();
 
@@ -36,10 +43,12 @@ export default function SignInPage() {
     try {
       setLoading(true);
 
+      const redirectTarget = getRedirectTarget();
+
       const result = await authClient.signIn.email({
         email: email.trim(),
         password,
-        callbackURL: "/",
+        callbackURL: redirectTarget,
       });
 
       if (result.error) {
@@ -47,7 +56,7 @@ export default function SignInPage() {
         return;
       }
 
-      router.push("/");
+      router.push(redirectTarget);
       router.refresh();
     } catch (err) {
       console.error("Sign-in error:", err);

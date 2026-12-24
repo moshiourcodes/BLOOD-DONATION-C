@@ -3,6 +3,8 @@
 
 import { useEffect, useMemo, useState } from "react";
 import Link from "next/link";
+import { useRouter } from "next/navigation";
+import { authClient } from "@/lib/auth-client";
 import {
   ArrowLeft,
   ArrowRight,
@@ -109,7 +111,13 @@ function getStatusLabel(status: DonationStatus) {
   return status.charAt(0).toUpperCase() + status.slice(1);
 }
 
+const PROTECTED_PATH = "/all-donation-requests";
+
 export default function AllDonationRequestsPage() {
+  const router = useRouter();
+  const { data: session, isPending } = authClient.useSession();
+  const isAuthenticated = Boolean(session?.user);
+
   const [donors, setDonors] = useState<Donor[]>([]);
   const [selectedDonor, setSelectedDonor] = useState<Donor | null>(null);
 
@@ -122,8 +130,19 @@ export default function AllDonationRequestsPage() {
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState("");
 
-  // Fetch all donors from existing API
+  // Guests never see protected content and are sent to sign-in with the
+  // originally requested destination so sign-in can return them here.
   useEffect(() => {
+    if (isPending || isAuthenticated) return;
+    router.replace(
+      `/sign-in?redirect=${encodeURIComponent(PROTECTED_PATH)}`,
+    );
+  }, [isPending, isAuthenticated, router]);
+
+  // Fetch all donors from existing API only after the session is confirmed
+  useEffect(() => {
+    if (!isAuthenticated) return;
+
     const controller = new AbortController();
 
     const fetchDonors = async () => {
@@ -168,7 +187,7 @@ export default function AllDonationRequestsPage() {
     fetchDonors();
 
     return () => controller.abort();
-  }, []);
+  }, [isAuthenticated]);
 
   // Close details modal using Escape
   useEffect(() => {
@@ -259,6 +278,24 @@ export default function AllDonationRequestsPage() {
     setSort(value);
     setPage(1);
   };
+
+  if (isPending || !isAuthenticated) {
+    return (
+      <main className="flex min-h-screen items-center justify-center bg-[#FFFAFB] px-4">
+        <div className="flex items-center gap-3 rounded-xl border border-[#F8E5E8] bg-white px-6 py-5 shadow-sm">
+          <LoaderCircle
+            size={22}
+            className="animate-spin text-[#C90019]"
+          />
+          <p className="text-sm font-medium text-gray-700">
+            {isPending
+              ? "Checking your session..."
+              : "Redirecting to sign in..."}
+          </p>
+        </div>
+      </main>
+    );
+  }
 
   return (
     <main className="min-h-screen bg-[#FFFAFB]">
