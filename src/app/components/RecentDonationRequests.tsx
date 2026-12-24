@@ -113,7 +113,7 @@ export default function RecentDonationRequests() {
 
   return (
     <section className="w-full bg-white px-5 py-10 sm:px-8">
-      <div className="mx-auto w-full max-w-[1180px]">
+      <div className="mx-auto w-full max-w-295">
 
         {/* Section heading */}
         <div className="mb-5 flex items-center justify-between gap-3">
@@ -135,7 +135,7 @@ export default function RecentDonationRequests() {
 
         {/* Loading state */}
         {loading && (
-          <div className="flex min-h-[180px] items-center justify-center gap-3 rounded-xl border border-gray-200">
+          <div className="flex min-h-45 items-center justify-center gap-3 rounded-xl border border-gray-200">
             <LoaderCircle
               size={22}
               className="animate-spin text-[#C90019]"

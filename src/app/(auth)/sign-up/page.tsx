@@ -17,11 +17,7 @@ import {
   LoaderCircle,
   Heart,
 } from "lucide-react";
-import { createAuthClient } from "better-auth/react";
-
-const authClient = createAuthClient({
-  baseURL: process.env.NEXT_PUBLIC_AUTH_URL || "http://localhost:8080",
-});
+import { authClient } from "@/lib/auth-client";
 
 const bloodGroups = [
   "A+",
@@ -68,10 +64,14 @@ export default function SignUpPage() {
   const [showConfirmPassword, setShowConfirmPassword] = useState(false);
   const [loading, setLoading] = useState(false);
   const [error, setError] = useState("");
+  const [success, setSuccess] = useState("");
 
   const handleSignUp = async (event: React.FormEvent<HTMLFormElement>) => {
     event.preventDefault();
+    if (loading || success) return;
+
     setError("");
+    setSuccess("");
 
     if (
       !name.trim() ||
@@ -114,8 +114,11 @@ export default function SignUpPage() {
         return;
       }
 
-      router.push("/");
-      router.refresh();
+      setSuccess("Account created successfully! Redirecting...");
+      setTimeout(() => {
+        router.push("/");
+        router.refresh();
+      }, 900);
     } catch (err) {
       console.error("Sign-up error:", err);
       setError("Something went wrong. Please try again.");
@@ -340,23 +343,29 @@ export default function SignUpPage() {
             </div>
           </div>
 
-          {/* Error */}
+          {/* Feedback */}
           {error && (
             <div className="rounded-lg border border-red-200 bg-red-50 px-3 py-2.5 text-xs font-medium text-red-700">
               {error}
             </div>
           )}
 
+          {success && (
+            <div className="rounded-lg border border-green-200 bg-green-50 px-3 py-2.5 text-xs font-medium text-green-700">
+              {success}
+            </div>
+          )}
+
           {/* Create account */}
           <button
             type="submit"
-            disabled={loading}
+            disabled={loading || Boolean(success)}
             className="flex h-12 w-full items-center justify-center gap-2 rounded-lg bg-gradient-to-r from-[#E13D43] to-[#C90019] text-sm font-bold text-white shadow-sm transition hover:brightness-95 disabled:cursor-not-allowed disabled:opacity-70"
           >
-            {loading ? (
+            {loading || success ? (
               <>
                 <LoaderCircle size={18} className="animate-spin" />
-                Creating account...
+                {success ? "Account created!" : "Creating account..."}
               </>
             ) : (
               <>

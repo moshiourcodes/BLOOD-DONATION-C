@@ -79,7 +79,7 @@ export default function HowItWorks() {
 
   return (
     <section className="w-full overflow-hidden bg-white px-5 py-10 sm:px-8 md:py-12">
-      <div className="mx-auto w-full max-w-[1120px]">
+      <div className="mx-auto w-full max-w-280">
         {/* Section Heading */}
         <motion.div
           initial={shouldReduceMotion ? false : { opacity: 0, y: -20 }}
@@ -116,7 +116,7 @@ export default function HowItWorks() {
               ease: "easeInOut",
             }}
             style={{ originX: 0 }}
-            className="absolute left-[12.5%] right-[12.5%] top-[29px] hidden border-t border-dashed border-[#E9AAB0] lg:block"
+            className="absolute left-[12.5%] right-[12.5%] top-7.25 hidden border-t border-dashed border-[#E9AAB0] lg:block"
           />
 
           {/* Individual Steps */}
@@ -140,7 +140,7 @@ export default function HowItWorks() {
                     stiffness: 300,
                     damping: 15,
                   }}
-                  className="mb-3 flex h-[58px] w-[58px] items-center justify-center rounded-full bg-[#FFF0F1] shadow-sm"
+                  className="mb-3 flex h-14.5 w-14.5 items-center justify-center rounded-full bg-[#FFF0F1] shadow-sm"
                 >
                   <Icon
                     size={27}
@@ -156,7 +156,7 @@ export default function HowItWorks() {
                 </h3>
 
                 {/* Description */}
-                <p className="mt-1.5 text-[11px] leading-[1.5] text-[#333333] sm:text-[12px]">
+                <p className="mt-1.5 text-[11px] leading-normal text-[#333333] sm:text-[12px]">
                   {step.description}
                 </p>
               </motion.div>

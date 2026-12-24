@@ -133,7 +133,7 @@ export default function SearchBlood() {
 
   return (
     <section className="w-full bg-white px-5 py-5 sm:px-8">
-      <div className="mx-auto w-full max-w-[1180px] rounded-[18px] bg-[#FFF1F2] px-5 py-6 sm:px-8 md:py-7">
+      <div className="mx-auto w-full max-w-295 rounded-[18px] bg-[#FFF1F2] px-5 py-6 sm:px-8 md:py-7">
 
         {/* Heading */}
         <div className="mb-5 text-center">
@@ -159,7 +159,7 @@ export default function SearchBlood() {
             <select
               value={bloodGroup}
               onChange={(e) => setBloodGroup(e.target.value)}
-              className="h-[46px] w-full cursor-pointer appearance-none rounded-[10px] border border-[#E5E5E5] bg-white pl-10 pr-9 text-[12px] font-medium text-[#333333] outline-none transition focus:border-[#C90019] focus:ring-2 focus:ring-[#C90019]/10"
+              className="h-11.5 w-full cursor-pointer appearance-none rounded-[10px] border border-[#E5E5E5] bg-white pl-10 pr-9 text-[12px] font-medium text-[#333333] outline-none transition focus:border-[#C90019] focus:ring-2 focus:ring-[#C90019]/10"
             >
               <option value="">Select Blood Group</option>
 
@@ -188,7 +188,7 @@ export default function SearchBlood() {
                 setDistrict(e.target.value);
                 setUpazila("");
               }}
-              className="h-[46px] w-full cursor-pointer appearance-none rounded-[10px] border border-[#E5E5E5] bg-white pl-10 pr-9 text-[12px] font-medium text-[#333333] outline-none transition focus:border-[#C90019] focus:ring-2 focus:ring-[#C90019]/10"
+              className="h-11.5 w-full cursor-pointer appearance-none rounded-[10px] border border-[#E5E5E5] bg-white pl-10 pr-9 text-[12px] font-medium text-[#333333] outline-none transition focus:border-[#C90019] focus:ring-2 focus:ring-[#C90019]/10"
             >
               <option value="">Select District</option>
 
@@ -215,7 +215,7 @@ export default function SearchBlood() {
               value={upazila}
               onChange={(e) => setUpazila(e.target.value)}
               disabled={!district}
-              className="h-[46px] w-full cursor-pointer appearance-none rounded-[10px] border border-[#E5E5E5] bg-white pl-10 pr-9 text-[12px] font-medium text-[#333333] outline-none transition focus:border-[#C90019] focus:ring-2 focus:ring-[#C90019]/10 disabled:cursor-not-allowed disabled:bg-gray-50 disabled:text-gray-400"
+              className="h-11.5 w-full cursor-pointer appearance-none rounded-[10px] border border-[#E5E5E5] bg-white pl-10 pr-9 text-[12px] font-medium text-[#333333] outline-none transition focus:border-[#C90019] focus:ring-2 focus:ring-[#C90019]/10 disabled:cursor-not-allowed disabled:bg-gray-50 disabled:text-gray-400"
             >
               <option value="">
                 {district ? "Select Upazila" : "Select District First"}
@@ -237,7 +237,7 @@ export default function SearchBlood() {
           <button
             type="button"
             onClick={handleSearch}
-            className="inline-flex h-[46px] w-full items-center justify-center gap-2 rounded-[10px] bg-[#C90019] px-5 text-[12px] font-bold text-white transition duration-200 hover:bg-[#A90016] active:scale-[0.98]"
+            className="inline-flex h-11.5 w-full items-center justify-center gap-2 rounded-[10px] bg-[#C90019] px-5 text-[12px] font-bold text-white transition duration-200 hover:bg-[#A90016] active:scale-[0.98]"
           >
             <Search size={15} />
             Search Donors

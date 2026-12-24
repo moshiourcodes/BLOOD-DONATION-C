@@ -25,7 +25,7 @@ const supportLinks = [
 export default function Footer() {
   return (
     <footer className="w-full bg-[#111B2B] text-white">
-      <div className="mx-auto max-w-[1180px] px-6 pb-4 pt-7 sm:px-8">
+      <div className="mx-auto max-w-295 px-6 pb-4 pt-7 sm:px-8">
 
         {/* Footer Main Content */}
         <div className="grid grid-cols-1 gap-8 sm:grid-cols-2 lg:grid-cols-[1.5fr_0.9fr_0.9fr_1.1fr] lg:gap-10">
@@ -36,7 +36,7 @@ export default function Footer() {
               href="/"
               className="mb-3 inline-flex items-center gap-2"
             >
-              <span className="flex h-[30px] w-[30px] items-center justify-center rounded-full bg-[#C90019]">
+              <span className="flex h-7.5 w-7.5 items-center justify-center rounded-full bg-[#C90019]">
                 <Droplet
                   size={21}
                   className="fill-white text-white"
@@ -49,7 +49,7 @@ export default function Footer() {
               </span>
             </Link>
 
-            <p className="max-w-[235px] text-[11px] leading-[1.6] text-[#E0E5ED] sm:text-[12px]">
+            <p className="max-w-58.75 text-[11px] leading-[1.6] text-[#E0E5ED] sm:text-[12px]">
               A platform that connects blood donors
               with people in urgent need of blood.
             </p>

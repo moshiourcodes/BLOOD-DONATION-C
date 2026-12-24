@@ -71,14 +71,14 @@ export default function WhyDonateBlood() {
 
   return (
     <section className="w-full overflow-hidden bg-white px-5 py-10 sm:px-8 lg:py-12">
-      <div className="mx-auto grid w-full max-w-[1180px] grid-cols-1 items-center gap-10 md:grid-cols-2 lg:gap-12">
+      <div className="mx-auto grid w-full max-w-295 grid-cols-1 items-center gap-10 md:grid-cols-2 lg:gap-12">
         {/* LEFT IMAGE */}
         <motion.div
           variants={imageVariants}
           initial="hidden"
           whileInView="visible"
           viewport={{ once: true, amount: 0.2 }}
-          className="relative mx-auto w-full max-w-[460px]"
+          className="relative mx-auto w-full max-w-115"
         >
           {/* Red decorative background */}
           <motion.div
@@ -93,7 +93,7 @@ export default function WhyDonateBlood() {
           <motion.div
             whileHover={shouldReduceMotion ? undefined : { scale: 1.025 }}
             transition={{ duration: 0.3 }}
-            className="relative z-10 h-[230px] w-full overflow-hidden rounded-[38px] border-[3px] border-white shadow-sm sm:h-[260px]"
+            className="relative z-10 h-57.5 w-full overflow-hidden rounded-[38px] border-[3px] border-white shadow-sm sm:h-65"
           >
             <Image
               src="/blood-donation-picture.png"
@@ -125,7 +125,7 @@ export default function WhyDonateBlood() {
           {/* Description */}
           <motion.p
             variants={itemVariants}
-            className="mt-2 max-w-[440px] text-[13px] leading-[1.6] text-[#333333] sm:text-[14px]"
+            className="mt-2 max-w-110 text-[13px] leading-[1.6] text-[#333333] sm:text-[14px]"
           >
             Blood donation is a safe, simple, and powerful way to help others.
             Your donation can save up to three lives.
@@ -156,7 +156,7 @@ export default function WhyDonateBlood() {
                       stiffness: 300,
                       damping: 15,
                     }}
-                    className="flex h-[38px] w-[38px] shrink-0 items-center justify-center rounded-full bg-[#FFF0F1]"
+                    className="flex h-9.5 w-9.5 shrink-0 items-center justify-center rounded-full bg-[#FFF0F1]"
                   >
                     <Icon
                       size={19}
@@ -171,7 +171,7 @@ export default function WhyDonateBlood() {
                       {benefit.title}
                     </h3>
 
-                    <p className="mt-1 text-[11px] leading-[1.5] text-[#333333] sm:text-[12px]">
+                    <p className="mt-1 text-[11px] leading-normal text-[#333333] sm:text-[12px]">
                       {benefit.description}
                     </p>
                   </div>
