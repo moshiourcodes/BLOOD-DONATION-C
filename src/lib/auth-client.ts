@@ -1,5 +1,5 @@
 import { createAuthClient } from "better-auth/react";
-import { inferAdditionalFields } from "better-auth/client/plugins";
+import { inferAdditionalFields, jwtClient } from "better-auth/client/plugins";
 
 /**
  * Single Better Auth client for the whole frontend.
@@ -8,9 +8,12 @@ import { inferAdditionalFields } from "better-auth/client/plugins";
 export const authClient = createAuthClient({
   baseURL: process.env.NEXT_PUBLIC_AUTH_URL || "http://localhost:8080",
   plugins: [
+    jwtClient(),
     inferAdditionalFields({
       user: {
-        // Only client-submitted additional fields; role/status are server-owned.
+        // role/status are read-only on the client; server enforces input: false.
+        role: { type: "string", required: false },
+        status: { type: "string", required: false },
         bloodGroup: { type: "string", required: false },
         district: { type: "string", required: false },
         upazila: { type: "string", required: false },

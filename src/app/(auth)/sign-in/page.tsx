@@ -15,10 +15,17 @@ import {
 } from "lucide-react";
 import { authClient } from "@/lib/auth-client";
 
+/** Role dashboards driven by the authenticated user's database role. */
+const DASHBOARD_BY_ROLE: Record<string, string> = {
+  donor: "/dashboard/donor",
+  admin: "/dashboard/admin",
+  volunteer: "/dashboard/volunteer",
+};
+
 /** Only accept same-origin relative paths to avoid open redirects. */
-const getRedirectTarget = (): string => {
+const getSafeRedirect = (): string | null => {
   const raw = new URLSearchParams(window.location.search).get("redirect");
-  if (!raw || !raw.startsWith("/") || raw.startsWith("//")) return "/";
+  if (!raw || !raw.startsWith("/") || raw.startsWith("//")) return null;
   return raw;
 };
 
@@ -43,18 +50,29 @@ export default function SignInPage() {
     try {
       setLoading(true);
 
-      const redirectTarget = getRedirectTarget();
+      const explicitRedirect = getSafeRedirect();
 
+      // Do not pass callbackURL: Better Auth would auto-navigate to it and
+      // override the role-based redirect computed from the database role.
       const result = await authClient.signIn.email({
         email: email.trim(),
         password,
-        callbackURL: redirectTarget,
       });
 
       if (result.error) {
         setError(result.error.message || "Invalid email or password.");
         return;
       }
+
+      // Read the role from Better Auth's database-backed sign-in response
+      // (or session), never from query parameters or form inputs.
+      const role =
+        result.data?.user?.role ??
+        (await authClient.getSession()).data?.user?.role;
+      const redirectTarget =
+        explicitRedirect ??
+        (typeof role === "string" ? DASHBOARD_BY_ROLE[role] : undefined) ??
+        "/";
 
       router.push(redirectTarget);
       router.refresh();
