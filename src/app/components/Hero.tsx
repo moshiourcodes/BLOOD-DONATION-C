@@ -104,9 +104,10 @@ export default function Hero() {
             variants={itemVariants}
             className="mt-6 flex flex-wrap items-center gap-4"
           >
+            {/* Join as a Donor - Signup page */}
             <motion.div whileHover={{ scale: 1.05 }} whileTap={{ scale: 0.96 }}>
               <Link
-                href="/register"
+                href="/sign-up"
                 className="inline-flex h-12 items-center justify-center gap-2 rounded-xl bg-[#C90019] px-6 text-[14px] font-semibold text-white transition-colors hover:bg-[#A90016]"
               >
                 <UserRoundPlus size={17} />
@@ -114,6 +115,7 @@ export default function Hero() {
               </Link>
             </motion.div>
 
+            {/* Search Donors */}
             <motion.div whileHover={{ scale: 1.05 }} whileTap={{ scale: 0.96 }}>
               <Link
                 href="/search-donors"
@@ -208,7 +210,7 @@ export default function Hero() {
             className="absolute right-[-1%] top-[40%] h-23.75 w-30 rounded-full border border-dashed border-[#EFA5AD] opacity-80"
           />
 
-          {/* BLOOD DONATION IMAGE */}
+          {/* Blood donation image */}
           <div className="relative z-10 h-92.5 w-full">
             <Image
               src="/blood-picture.png"

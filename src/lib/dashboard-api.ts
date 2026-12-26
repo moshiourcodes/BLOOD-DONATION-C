@@ -4,7 +4,9 @@ export const API_URL =
   process.env.NEXT_PUBLIC_API_URL || "http://localhost:8080";
 
 export type DonationStatus = "pending" | "inprogress" | "done" | "canceled";
+/** Exactly three roles per docs/requirements.md §6. */
 export type UserRole = "donor" | "volunteer" | "admin";
+export type NormalRole = "donor" | "volunteer";
 export type UserStatus = "active" | "blocked";
 
 export interface DonationRequest {
@@ -43,6 +45,7 @@ export interface UserProfile {
   email: string;
   avatar: string | null;
   role: UserRole;
+  baseRole: NormalRole | null;
   status: UserStatus;
   bloodGroup: string | null;
   district: string | null;

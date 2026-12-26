@@ -54,7 +54,7 @@ export default function DashboardLayout({ role, children }: DashboardLayoutProps
     if (sessionRole && sessionRole !== role) {
       const target =
         typeof sessionRole === "string" && sessionRole in HOME_BY_ROLE
-          ? HOME_BY_ROLE[sessionRole as UserRole]
+          ? (HOME_BY_ROLE[sessionRole as UserRole] ?? "/")
           : "/";
       router.replace(target);
     }
