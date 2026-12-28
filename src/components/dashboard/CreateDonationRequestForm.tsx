@@ -27,8 +27,14 @@ export default function CreateDonationRequestForm({ user }: { user: UserProfile 
   const update = <K extends keyof typeof form>(key: K, value: (typeof form)[K]) =>
     setForm((current) => ({ ...current, [key]: value }));
 
+  const isBlocked = user.status !== "active";
+
   const submit = async (event: React.FormEvent<HTMLFormElement>) => {
     event.preventDefault();
+    if (isBlocked) {
+      setError("Blocked accounts cannot create donation requests.");
+      return;
+    }
     setSubmitting(true);
     setError("");
     try {
@@ -64,6 +70,15 @@ export default function CreateDonationRequestForm({ user }: { user: UserProfile 
           Submit the details below. New requests start with pending status.
         </p>
       </div>
+
+      {isBlocked && (
+        <div
+          role="alert"
+          className="mb-5 rounded-lg border border-red-200 bg-red-50 px-4 py-3 text-sm text-red-700"
+        >
+          Your account is blocked and cannot create donation requests.
+        </div>
+      )}
 
       {error && (
         <div
@@ -202,7 +217,7 @@ export default function CreateDonationRequestForm({ user }: { user: UserProfile 
         <div className="mt-7 flex justify-end">
           <button
             type="submit"
-            disabled={submitting}
+            disabled={submitting || isBlocked}
             className="inline-flex h-12 items-center gap-2 rounded-xl bg-[#C90019] px-7 text-sm font-bold text-white shadow-sm transition hover:brightness-95 disabled:opacity-60"
           >
             {submitting && <LoaderCircle size={16} className="animate-spin" />}

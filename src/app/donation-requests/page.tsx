@@ -1,8 +1,9 @@
 
 "use client";
 
-import { useState, type FormEvent } from "react";
+import { useEffect, useState, type FormEvent } from "react";
 import Link from "next/link";
+import { useRouter } from "next/navigation";
 import {
   ArrowLeft,
   HeartHandshake,
@@ -11,12 +12,15 @@ import {
   Loader2,
 } from "lucide-react";
 
-const DONOR_API_URL = "http://localhost:8080/api/v1/donors";
+import { authClient } from "@/lib/auth-client";
+import { API_URL, getAuthHeaders, type DonorRegistration } from "@/lib/dashboard-api";
+
+const DONOR_API_URL = `${API_URL}/api/v1/donors`;
 
 interface DonorApiResponse {
   success?: boolean;
   message?: string;
-  data?: { _id?: string };
+  data?: DonorRegistration & { _id?: string };
 }
 
 const bloodGroups = [
@@ -25,6 +29,15 @@ const bloodGroups = [
 ];
 
 export default function DonationRequestsPage() {
+  const router = useRouter();
+  const { data: session, isPending } = authClient.useSession();
+
+  useEffect(() => {
+    if (!isPending && !session?.user) {
+      router.replace("/sign-in?redirect=%2Fdonation-requests");
+    }
+  }, [isPending, session, router]);
+
   const [formData, setFormData] = useState({
     name: "",
     phone: "",
@@ -118,11 +131,10 @@ export default function DonationRequestsPage() {
     }
 
     try {
+      const headers = await getAuthHeaders();
       const response = await fetch(DONOR_API_URL, {
         method: "POST",
-        headers: {
-          "Content-Type": "application/json",
-        },
+        headers,
         body: JSON.stringify(payload),
       });
 
@@ -134,7 +146,7 @@ export default function DonationRequestsPage() {
         result = null;
       }
 
-      if (!response.ok || !result?.success || !result.data?._id) {
+      if (!response.ok || !result?.success || !(result.data?.id || result.data?._id)) {
         setSubmitError(
           result?.message ||
             `Donor registration failed (HTTP ${response.status}). Please try again.`
@@ -183,6 +195,15 @@ export default function DonationRequestsPage() {
             <ArrowLeft size={16} />
             Back to Home
           </Link>
+
+          <div className="mt-4">
+            <Link
+              href="/dashboard/donor/requests"
+              className="text-xs font-semibold text-[#C90019] hover:text-[#A90017]"
+            >
+              View in My Requests →
+            </Link>
+          </div>
         </div>
       </main>
     );

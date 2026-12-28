@@ -1,14 +1,5 @@
 
 
-
-
-
-
-
-
-
-
-
 "use client";
 
 import Link from "next/link";
@@ -22,6 +13,7 @@ import NavbarProfile from "@/components/NavbarProfile";
 const guestLinks = [
   { name: "Donation Requests", href: "/donation-requests" },
   { name: "Search Donors", href: "/search-donors" },
+  { name: "Funding", href: "/funding" },
 ];
 
 const authenticatedLinks = [
@@ -156,5 +148,15 @@ export default function Navbar() {
     </>
   );
 }
+
+
+
+
+
+
+
+
+
+
 
 

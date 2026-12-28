@@ -53,11 +53,79 @@ export interface UserProfile {
   createdAt?: string;
 }
 
+export interface DonorRegistration {
+  id: string;
+  userId: string | null;
+  name: string;
+  phone: string | null;
+  bloodGroup: string | null;
+  gender: string | null;
+  district: string | null;
+  upazila: string | null;
+  donorLocation: string | null;
+  donationDate: string | null;
+  donationStatus: DonationStatus;
+  donorInformation: string;
+  registrationDate: string | null;
+  createdAt: string | null;
+  updatedAt: string | null;
+}
+
+/** Shape of a record returned by `GET /api/v1/donors`. */
+export interface DonorRecord {
+  _id?: string;
+  id?: string;
+  name: string;
+  donorLocation?: string | null;
+  donarLocation?: string | null;
+  bloodGroup?: string | null;
+  donationDate?: string | null;
+  donationStatus?: DonationStatus;
+  donorInformation?: string | null;
+  phone?: string | null;
+  gender?: string | null;
+  district?: string | null;
+  upazila?: string | null;
+  userId?: string | null;
+  createdAt?: string | null;
+  updatedAt?: string | null;
+}
+
+export type FundingPaymentStatus =
+  | "pending"
+  | "succeeded"
+  | "failed"
+  | "canceled"
+  | "expired";
+
 export interface FundingRecord {
   id: string;
   contributorName: string;
   amount: number;
+  currency?: string;
   fundingDate: string;
+  paymentStatus?: FundingPaymentStatus;
+}
+
+export interface FundingListResponse {
+  records: FundingRecord[];
+  total: number;
+  pagination?: { page: number; limit: number; total: number; totalPages: number };
+}
+
+export interface CheckoutSessionResult {
+  url: string;
+  sessionId: string;
+  amount: number;
+  currency: string;
+}
+
+export interface SessionFundingStatus {
+  paymentStatus: FundingPaymentStatus;
+  amount: number;
+  currency: string;
+  contributorName: string;
+  contributorEmail: string;
 }
 
 export interface DashboardOverview {
@@ -87,6 +155,43 @@ export const getAuthHeaders = async (): Promise<HeadersInit> => {
   return { Authorization: `Bearer ${token}`, "Content-Type": "application/json" };
 };
 
+/**
+ * Attach the Better Auth JWT when a session exists; otherwise send no auth
+ * header so public funding contributions work without signing in.
+ */
+export const getOptionalAuthHeaders = async (): Promise<HeadersInit> => {
+  try {
+    return await getAuthHeaders();
+  } catch {
+    return { "Content-Type": "application/json" };
+  }
+};
+
+export const apiRequestOptional = async <T>(
+  path: string,
+  options: RequestInit = {},
+): Promise<T> => {
+  const headers = await getOptionalAuthHeaders();
+  const response = await fetch(`${API_URL}${path}`, {
+    ...options,
+    headers: { ...headers, ...(options.headers as Record<string, string>) },
+    cache: "no-store",
+  });
+
+  const text = await response.text();
+  let body: ApiResult<T> | null = null;
+  try {
+    body = text ? (JSON.parse(text) as ApiResult<T>) : null;
+  } catch {
+    body = null;
+  }
+
+  if (!response.ok || !body?.success) {
+    throw new Error(body?.message || `Request failed (${response.status})`);
+  }
+  return body.data as T;
+};
+
 export const apiRequest = async <T>(
   path: string,
   options: RequestInit = {},
@@ -111,6 +216,19 @@ export const apiRequest = async <T>(
   }
   return body.data as T;
 };
+
+/**
+ * Sole data source for Donor Overview and My Donation Requests: the
+ * authenticated donor's own records from the `donationrequests` collection.
+ * Never reads `donors` registrations or `bloodrequests`.
+ */
+export const fetchOwnDonationRequests = async (
+  page = 1,
+  limit = 100,
+): Promise<PaginatedRequests<DonationRequest>> =>
+  apiRequest<PaginatedRequests<DonationRequest>>(
+    `/api/v1/donation-requests/my-requests?page=${page}&limit=${limit}`,
+  );
 
 export const getStatusStyle = (status: DonationStatus): string => {
   switch (status) {

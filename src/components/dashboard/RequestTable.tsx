@@ -1,6 +1,6 @@
 "use client";
 
-import { useState } from "react";
+import { useState, type ReactNode } from "react";
 import { Eye, LoaderCircle, Pencil, Trash2, X } from "lucide-react";
 
 import {
@@ -17,7 +17,16 @@ interface RequestTableProps {
   role: UserRole;
   onChanged: () => void;
   title?: string;
+  eyebrow?: string;
   emptyText?: string;
+  headerAction?: ReactNode;
+  filterBar?: ReactNode;
+  topContent?: ReactNode;
+  emptyAction?: ReactNode;
+  showHeader?: boolean;
+  showHospital?: boolean;
+  actionStyle?: "icons" | "text";
+  onView?: (request: DonationRequest) => void;
 }
 
 interface EditForm {
@@ -54,13 +63,31 @@ export default function RequestTable({
   role,
   onChanged,
   title = "Recent requests",
+  eyebrow = "Donation requests",
   emptyText = "No donation requests found.",
+  headerAction,
+  filterBar,
+  topContent,
+  emptyAction,
+  showHeader = true,
+  showHospital = false,
+  actionStyle = "icons",
+  onView,
 }: RequestTableProps) {
+  const handleView = (request: DonationRequest) => {
+    if (onView) {
+      onView(request);
+      return;
+    }
+    setViewing(request);
+  };
   const canManageDetails = role === "donor" || role === "admin";
+  const isTextActions = actionStyle === "text";
   const [viewing, setViewing] = useState<DonationRequest | null>(null);
   const [editing, setEditing] = useState<DonationRequest | null>(null);
   const [editForm, setEditForm] = useState<EditForm | null>(null);
   const [deleting, setDeleting] = useState<DonationRequest | null>(null);
+  const [canceling, setCanceling] = useState<DonationRequest | null>(null);
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState("");
 
@@ -90,6 +117,17 @@ export default function RequestTable({
     });
   };
 
+  const confirmCancel = () => {
+    if (!canceling) return;
+    void runAction(async () => {
+      await apiRequest(`/api/v1/donation-requests/${canceling.id}/status`, {
+        method: "PATCH",
+        body: JSON.stringify({ status: "canceled" }),
+      });
+      setCanceling(null);
+    });
+  };
+
   const saveEdit = () => {
     if (!editing || !editForm) return;
     void runAction(async () => {
@@ -112,14 +150,28 @@ export default function RequestTable({
     });
   };
 
+  const textButton =
+    "text-xs font-medium transition disabled:opacity-50 " +
+    "text-gray-600 hover:text-[#C90019]";
+  const dangerTextButton =
+    "text-xs font-medium text-[#C90019] transition hover:text-[#B90019] disabled:opacity-50";
+
   return (
     <section className="min-w-0 rounded-xl border border-[#EEEEEE] bg-white p-5 shadow-[0_2px_12px_rgba(0,0,0,0.02)] sm:p-7">
-      <div className="mb-6">
-        <p className="mb-2 text-[11px] font-bold uppercase tracking-[2px] text-gray-400">
-          Donation requests
-        </p>
-        <h2 className="text-[21px] font-medium text-[#252525]">{title}</h2>
-      </div>
+      {showHeader && (
+        <div className="mb-6 flex flex-wrap items-center justify-between gap-3">
+          <div>
+            <p className="mb-2 text-[11px] font-bold uppercase tracking-[2px] text-gray-400">
+              {eyebrow}
+            </p>
+            <h2 className="text-[21px] font-medium text-[#252525]">{title}</h2>
+          </div>
+          {headerAction}
+        </div>
+      )}
+
+      {filterBar && <div className="mb-5">{filterBar}</div>}
+      {topContent}
 
       {error && (
         <div
@@ -131,45 +183,48 @@ export default function RequestTable({
       )}
 
       {requests.length === 0 ? (
-        <p className="py-10 text-center text-sm text-gray-400">{emptyText}</p>
+        <div className="py-10 text-center">
+          <p className="text-sm text-gray-400">{emptyText}</p>
+          {emptyAction && <div className="mt-4">{emptyAction}</div>}
+        </div>
       ) : (
         <div className="overflow-x-auto">
-          <table className="w-full min-w-[860px] border-collapse text-left">
+          <table className="w-full min-w-[760px] border-collapse text-left">
             <thead>
               <tr className="bg-[#FAF9F7] text-[11px] font-semibold text-gray-400">
-                <th className="px-3 py-4">Recipient</th>
-                <th className="px-3 py-4">Location</th>
-                <th className="px-3 py-4">Blood</th>
-                <th className="px-3 py-4">Date &amp; time</th>
-                <th className="px-3 py-4">Status</th>
-                <th className="px-3 py-4">Actions</th>
+                <th className="rounded-l-md px-4 py-3.5">Recipient</th>
+                <th className="px-4 py-3.5">Location</th>
+                <th className="px-4 py-3.5">Blood</th>
+                <th className="px-4 py-3.5">Date &amp; time</th>
+                <th className="px-4 py-3.5">Status</th>
+                <th className="rounded-r-md px-4 py-3.5">Actions</th>
               </tr>
             </thead>
             <tbody>
               {requests.map((request) => (
                 <tr
                   key={request.id}
-                  className="border-b border-gray-100 text-xs text-gray-500 transition hover:bg-[#FFFAFB]"
+                  className="border-b border-[#F2F0ED] text-xs text-gray-500 transition hover:bg-[#FFFAFB] last:border-b-0"
                 >
-                  <td className="px-3 py-5">
-                    <p className="font-semibold text-[#333333]">{request.recipientName}</p>
-                    <p className="mt-1 text-[10px] text-gray-400">
-                      By {request.requesterName}
+                  <td className="px-4 py-5">
+                    <p className="font-semibold text-[#252525]">{request.recipientName}</p>
+                    <p className="mt-1 text-[11px] text-gray-400">
+                      {showHospital ? request.hospitalName : `By ${request.requesterName}`}
                     </p>
                   </td>
-                  <td className="px-3 py-5">
+                  <td className="px-4 py-5">
                     {request.recipientUpazila}, {request.recipientDistrict}
                   </td>
-                  <td className="px-3 py-5">
-                    <span className="inline-flex rounded-md bg-[#FFF0F1] px-3 py-2 font-bold text-[#B90019]">
+                  <td className="px-4 py-5">
+                    <span className="inline-flex min-w-[44px] items-center justify-center rounded-md bg-[#FFF0F1] px-3 py-1.5 font-bold text-[#B90019]">
                       {request.bloodGroup}
                     </span>
                   </td>
-                  <td className="px-3 py-5">
+                  <td className="px-4 py-5">
                     <p>{request.donationDate}</p>
-                    <p className="mt-1 text-[10px]">{request.donationTime}</p>
+                    <p className="mt-1 text-[10px] text-gray-400">{request.donationTime}</p>
                   </td>
-                  <td className="px-3 py-5">
+                  <td className="px-4 py-5">
                     <span
                       className={`inline-flex rounded-full px-3 py-1.5 text-[10px] font-semibold ${getStatusStyle(request.status)}`}
                     >
@@ -182,62 +237,134 @@ export default function RequestTable({
                       </div>
                     )}
                   </td>
-                  <td className="px-3 py-5">
-                    <div className="flex flex-wrap items-center gap-2">
-                      <button
-                        type="button"
-                        onClick={() => setViewing(request)}
-                        title="View details"
-                        className="rounded-md p-1.5 text-gray-500 hover:bg-gray-100 hover:text-[#C90019]"
-                      >
-                        <Eye size={15} />
-                      </button>
+                  <td className="px-4 py-5">
+                    {isTextActions ? (
+                      <div className="flex flex-wrap items-center gap-x-4 gap-y-2">
+                        <button
+                          type="button"
+                          disabled={busy}
+                          onClick={() => handleView(request)}
+                          className={textButton}
+                        >
+                          View
+                        </button>
 
-                      {canManageDetails && request.status === "pending" && (
-                        <>
-                          <button
-                            type="button"
-                            onClick={() => {
-                              setEditing(request);
-                              setEditForm(toEditForm(request));
-                            }}
-                            title="Edit request"
-                            className="rounded-md p-1.5 text-gray-500 hover:bg-gray-100 hover:text-[#C90019]"
-                          >
-                            <Pencil size={15} />
-                          </button>
-                          <button
-                            type="button"
-                            onClick={() => setDeleting(request)}
-                            title="Delete request"
-                            className="rounded-md p-1.5 text-gray-500 hover:bg-gray-100 hover:text-[#C90019]"
-                          >
-                            <Trash2 size={15} />
-                          </button>
-                        </>
-                      )}
+                        {canManageDetails && request.status === "pending" && (
+                          <>
+                            <button
+                              type="button"
+                              disabled={busy}
+                              onClick={() => {
+                                setError("");
+                                setEditing(request);
+                                setEditForm(toEditForm(request));
+                              }}
+                              className={textButton}
+                            >
+                              Edit
+                            </button>
+                            <button
+                              type="button"
+                              disabled={busy}
+                              onClick={() => {
+                                setError("");
+                                setDeleting(request);
+                              }}
+                              className={dangerTextButton}
+                            >
+                              Delete
+                            </button>
+                          </>
+                        )}
 
-                      {request.status === "inprogress" && (
-                        <>
-                          <button
-                            type="button"
-                            disabled={busy}
-                            onClick={() => changeStatus(request, "done")}
-                            className="rounded-md bg-[#EDF8F1] px-2.5 py-1.5 text-[10px] font-semibold text-[#15803D] hover:brightness-95 disabled:opacity-60"
-                          >
-                            Done
-                          </button>
-                          <button
-                            type="button"
-                            disabled={busy}
-                            onClick={() => changeStatus(request, "canceled")}
-                            className="rounded-md bg-[#FEE2E2] px-2.5 py-1.5 text-[10px] font-semibold text-[#B91C1C] hover:brightness-95 disabled:opacity-60"
-                          >
-                            Cancel
-                          </button>
-                        </>
-                      )}
-                    </div>
+                        {request.status === "inprogress" && (
+                          <>
+                            <button
+                              type="button"
+                              disabled={busy}
+                              onClick={() => changeStatus(request, "done")}
+                              className={textButton}
+                            >
+                              Done
+                            </button>
+                            <button
+                              type="button"
+                              disabled={busy}
+                              onClick={() => {
+                                setError("");
+                                setCanceling(request);
+                              }}
+                              className={dangerTextButton}
+                            >
+                              Cancel
+                            </button>
+                          </>
+                        )}
+                      </div>
+                    ) : (
+                      <div className="flex flex-wrap items-center gap-2">
+                        <button
+                          type="button"
+                          onClick={() => handleView(request)}
+                          title="View details"
+                          className="rounded-md p-1.5 text-gray-500 hover:bg-gray-100 hover:text-[#C90019]"
+                        >
+                          <Eye size={15} />
+                        </button>
+
+                        {canManageDetails && request.status === "pending" && (
+                          <>
+                            <button
+                              type="button"
+                              onClick={() => {
+                                setError("");
+                                setEditing(request);
+                                setEditForm(toEditForm(request));
+                              }}
+                              title="Edit request"
+                              className="rounded-md p-1.5 text-gray-500 hover:bg-gray-100 hover:text-[#C90019]"
+                            >
+                              <Pencil size={15} />
+                            </button>
+                            <button
+                              type="button"
+                              onClick={() => {
+                                setError("");
+                                setDeleting(request);
+                              }}
+                              title="Delete request"
+                              className="rounded-md p-1.5 text-gray-500 hover:bg-gray-100 hover:text-[#C90019]"
+                            >
+                              <Trash2 size={15} />
+                            </button>
+                          </>
+                        )}
+
+                        {request.status === "inprogress" && (
+                          <>
+                            <button
+                              type="button"
+                              disabled={busy}
+                              onClick={() => changeStatus(request, "done")}
+                              className="rounded-md bg-[#EDF8F1] px-2.5 py-1.5 text-[10px] font-semibold text-[#15803D] hover:brightness-95 disabled:opacity-60"
+                            >
+                              Done
+                            </button>
+                            <button
+                              type="button"
+                              disabled={busy}
+                              onClick={() => {
+                                setError("");
+                                setCanceling(request);
+                              }}
+                              className="rounded-md bg-[#FEE2E2] px-2.5 py-1.5 text-[10px] font-semibold text-[#B91C1C] hover:brightness-95 disabled:opacity-60"
+                            >
+                              Cancel
+                            </button>
+                          </>
+                        )}
+                      </div>
+                    )}
                   </td>
                 </tr>
               ))}
@@ -275,7 +402,15 @@ export default function RequestTable({
 
       {/* Edit modal (Donor / Admin only) */}
       {editing && editForm && (
-        <Modal title="Update Donation Request" onClose={() => setEditing(null)}>
+        <Modal title="Update Donation Request" onClose={() => { setError(""); setEditing(null); }}>
+          {error && (
+            <div
+              role="alert"
+              className="mb-4 rounded-lg border border-red-200 bg-red-50 px-3 py-2 text-xs font-medium text-red-700"
+            >
+              {error}
+            </div>
+          )}
           <div className="grid grid-cols-1 gap-4 sm:grid-cols-2">
             <Field label="Recipient name" required>
               <input
@@ -370,7 +505,7 @@ export default function RequestTable({
           <div className="mt-6 flex justify-end gap-3">
             <button
               type="button"
-              onClick={() => setEditing(null)}
+              onClick={() => { setError(""); setEditing(null); }}
               className="h-10 rounded-lg border border-gray-200 px-4 text-xs font-semibold text-gray-600 hover:bg-gray-50"
             >
               Cancel
@@ -388,16 +523,60 @@ export default function RequestTable({
         </Modal>
       )}
 
+      {/* Cancel confirmation modal */}
+      {canceling && (
+        <Modal title="Cancel donation request" onClose={() => { setError(""); setCanceling(null); }}>
+          {error && (
+            <div
+              role="alert"
+              className="mb-4 rounded-lg border border-red-200 bg-red-50 px-3 py-2 text-xs font-medium text-red-700"
+            >
+              {error}
+            </div>
+          )}
+          <p className="text-sm text-gray-600">
+            Cancel the in-progress request for <strong>{canceling.recipientName}</strong>?
+            This changes its status to canceled.
+          </p>
+          <div className="mt-6 flex justify-end gap-3">
+            <button
+              type="button"
+              onClick={() => { setError(""); setCanceling(null); }}
+              className="h-10 rounded-lg border border-gray-200 px-4 text-xs font-semibold text-gray-600 hover:bg-gray-50"
+            >
+              Keep in progress
+            </button>
+            <button
+              type="button"
+              disabled={busy}
+              onClick={confirmCancel}
+              className="inline-flex h-10 items-center gap-2 rounded-lg bg-[#C90019] px-5 text-xs font-bold text-white hover:brightness-95 disabled:opacity-60"
+            >
+              {busy && <LoaderCircle size={14} className="animate-spin" />}
+              Confirm cancel
+            </button>
+          </div>
+        </Modal>
+      )}
+
       {/* Delete confirmation modal */}
       {deleting && (
-        <Modal title="Delete donation request" onClose={() => setDeleting(null)}>
+        <Modal title="Delete donation request" onClose={() => { setError(""); setDeleting(null); }}>
+          {error && (
+            <div
+              role="alert"
+              className="mb-4 rounded-lg border border-red-200 bg-red-50 px-3 py-2 text-xs font-medium text-red-700"
+            >
+              {error}
+            </div>
+          )}
           <p className="text-sm text-gray-600">
             Delete the request for <strong>{deleting.recipientName}</strong>? This cannot be undone.
           </p>
           <div className="mt-6 flex justify-end gap-3">
             <button
               type="button"
-              onClick={() => setDeleting(null)}
+              onClick={() => { setError(""); setDeleting(null); }}
               className="h-10 rounded-lg border border-gray-200 px-4 text-xs font-semibold text-gray-600 hover:bg-gray-50"
             >
               Keep request

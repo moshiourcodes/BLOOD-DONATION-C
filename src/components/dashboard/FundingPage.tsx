@@ -1,30 +1,32 @@
 "use client";
 
 import { useCallback, useEffect, useState } from "react";
-import { LoaderCircle, Plus, Wallet, X } from "lucide-react";
+import Link from "next/link";
+import { LoaderCircle, Plus, Wallet } from "lucide-react";
 
 import {
-  apiRequest,
+  apiRequestOptional,
   formatFundingDate,
   runInEffect,
-  type FundingRecord,
+  type FundingListResponse,
 } from "@/lib/dashboard-api";
 
-/** Private funding workspace: real MongoDB contributions (requirements §15). */
+/** Shared funding workspace for Admin, Donor and Volunteer dashboards (§15). */
 export default function FundingPage() {
-  const [records, setRecords] = useState<FundingRecord[]>([]);
+  const [records, setRecords] = useState<FundingListResponse["records"]>([]);
+  const [total, setTotal] = useState(0);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState("");
-  const [modalOpen, setModalOpen] = useState(false);
-  const [amount, setAmount] = useState("");
-  const [submitting, setSubmitting] = useState(false);
 
   const load = useCallback(async () => {
     setLoading(true);
     setError("");
     try {
-      const data = await apiRequest<FundingRecord[]>("/api/v1/funding");
-      setRecords(data);
+      const data = await apiRequestOptional<FundingListResponse>(
+        "/api/v1/funding?limit=1000",
+      );
+      setRecords(data.records);
+      setTotal(data.total);
     } catch (err) {
       setError(err instanceof Error ? err.message : "Unable to load funding records.");
     } finally {
@@ -35,26 +37,6 @@ export default function FundingPage() {
   useEffect(() => {
     runInEffect(load);
   }, [load]);
-
-  const giveFund = async () => {
-    setSubmitting(true);
-    setError("");
-    try {
-      await apiRequest("/api/v1/funding", {
-        method: "POST",
-        body: JSON.stringify({ amount: Number(amount) }),
-      });
-      setAmount("");
-      setModalOpen(false);
-      await load();
-    } catch (err) {
-      setError(err instanceof Error ? err.message : "Unable to record contribution.");
-    } finally {
-      setSubmitting(false);
-    }
-  };
-
-  const total = records.reduce((sum, record) => sum + record.amount, 0);
 
   return (
     <div>
@@ -71,14 +53,13 @@ export default function FundingPage() {
           </p>
         </div>
 
-        <button
-          type="button"
-          onClick={() => setModalOpen(true)}
+        <Link
+          href="/funding/give"
           className="inline-flex h-[52px] items-center justify-center gap-2 self-start rounded-xl bg-[#C90019] px-6 text-sm font-bold text-white shadow-sm transition hover:brightness-95 sm:self-center"
         >
           <Plus size={18} />
           Give Fund
-        </button>
+        </Link>
       </div>
 
       <div className="mb-7 flex items-center gap-4 rounded-xl border border-[#EEEEEE] bg-white px-6 py-5 shadow-[0_2px_12px_rgba(0,0,0,0.02)]">
@@ -146,55 +127,6 @@ export default function FundingPage() {
           </div>
         )}
       </section>
-
-      {modalOpen && (
-        <div className="fixed inset-0 z-[60] flex items-center justify-center bg-black/40 px-4">
-          <div className="w-full max-w-[420px] rounded-xl bg-white p-6 shadow-xl">
-            <div className="mb-5 flex items-center justify-between border-b border-gray-100 pb-4">
-              <h3 className="text-lg font-semibold text-[#252525]">Give Fund</h3>
-              <button
-                type="button"
-                onClick={() => setModalOpen(false)}
-                aria-label="Close modal"
-                className="rounded-lg p-1.5 text-gray-500 hover:bg-gray-100"
-              >
-                <X size={18} />
-              </button>
-            </div>
-            <label className="mb-2 block text-xs font-semibold text-[#333333]">
-              Funding amount (৳)
-            </label>
-            <input
-              type="number"
-              min="1"
-              max="1000000"
-              step="0.01"
-              value={amount}
-              onChange={(e) => setAmount(e.target.value)}
-              placeholder="Enter amount"
-              className="h-11 w-full rounded-lg border border-[#E5E1E7] px-3 text-sm outline-none focus:border-[#C90019]"
-            />
-            <div className="mt-6 flex justify-end gap-3">
-              <button
-                type="button"
-                onClick={() => setModalOpen(false)}
-                className="h-10 rounded-lg border border-gray-200 px-4 text-xs font-semibold text-gray-600 hover:bg-gray-50"
-              >
-                Cancel
-              </button>
-              <button
-                type="button"
-                disabled={submitting || !amount || Number(amount) < 1}
-                onClick={() => void giveFund()}
-                className="inline-flex h-10 items-center gap-2 rounded-lg bg-[#C90019] px-5 text-xs font-bold text-white hover:brightness-95 disabled:opacity-60"
-              >
-                {submitting && <LoaderCircle size={14} className="animate-spin" />}
-                Confirm contribution
-              </button>
-            </div>
-          </div>
-        </div>
-      )}
     </div>
   );
 }

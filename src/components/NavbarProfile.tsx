@@ -175,7 +175,7 @@ export default function NavbarProfile() {
       {open && (
         <div
           role="menu"
-          className="absolute right-0 top-full mt-3 w-80 max-w-[calc(100vw-24px)] overflow-hidden rounded-[24px] border border-[#F2DADD] bg-white text-[#171717] shadow-[0_12px_40px_rgba(0,0,0,0.14)]"
+          className="absolute right-0 top-full mt-3 w-80 max-w-[calc(100vw-24px)] overflow-hidden rounded-3xl border border-[#F2DADD] bg-white text-[#171717] shadow-[0_12px_40px_rgba(0,0,0,0.14)]"
         >
           {/* User Information */}
           <div className="border-b border-[#F2E5E7] px-6 py-6">
