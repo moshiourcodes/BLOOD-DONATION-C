@@ -2,18 +2,19 @@
 
 import { useCallback, useEffect, useMemo, useState } from "react";
 import Link from "next/link";
-import { useRouter } from "next/navigation";
 import { LoaderCircle, Plus } from "lucide-react";
 import {
   apiRequest,
-  fetchOwnDonationRequests,
+  fetchMyDonorSubmissions,
   runInEffect,
   type DonationRequest,
   type DonationStatus,
+  type DonorSubmission,
   type PaginatedRequests,
   type UserRole,
 } from "@/lib/dashboard-api";
 import RequestTable from "./RequestTable";
+import DonorSubmissionTable from "./DonorSubmissionTable";
 
 const PAGE_SIZE = 10;
 
@@ -25,26 +26,12 @@ const FILTER_OPTIONS: Array<{ key: "all" | DonationStatus; label: string }> = [
   { key: "canceled", label: "Canceled" },
 ];
 
-/** Fetch all donor-owned pages so My Requests never truncates at the API page size. */
-const fetchAllOwnRequests = async (): Promise<DonationRequest[]> => {
-  const all: DonationRequest[] = [];
-  let page = 1;
-  let totalPages = 1;
-  do {
-    const result = await fetchOwnDonationRequests(page, 100);
-    all.push(...result.requests);
-    totalPages = Math.max(1, result.pagination.totalPages);
-    page += 1;
-  } while (page <= totalPages);
-  return all;
-};
-
-/** All requests (Admin/Volunteer) or own requests (Donor) with status filters. */
+/** All recipient requests (Admin/Volunteer) or own donor submissions (Donor). */
 export default function RequestsWorkspace({ role }: { role: UserRole }) {
-  const router = useRouter();
   const [status, setStatus] = useState<"all" | DonationStatus>("all");
   const [page, setPage] = useState(1);
   const [requests, setRequests] = useState<DonationRequest[]>([]);
+  const [submissions, setSubmissions] = useState<DonorSubmission[]>([]);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState("");
   const isDonor = role === "donor";
@@ -55,20 +42,29 @@ export default function RequestsWorkspace({ role }: { role: UserRole }) {
     setError("");
     try {
       if (isDonor) {
-        setRequests(await fetchAllOwnRequests());
+        const all: DonorSubmission[] = [];
+        let current = 1;
+        let totalPages = 1;
+        do {
+          const result = await fetchMyDonorSubmissions(current, 100);
+          all.push(...result.submissions);
+          totalPages = Math.max(1, result.pagination.totalPages);
+          current += 1;
+        } while (current <= totalPages);
+        setSubmissions(all);
         return;
       }
       const all: DonationRequest[] = [];
-      let page = 1;
+      let current = 1;
       let totalPages = 1;
       do {
         const result = await apiRequest<PaginatedRequests<DonationRequest>>(
-          `${endpoint}?page=${page}&limit=100`,
+          `${endpoint}?page=${current}&limit=100`,
         );
         all.push(...result.requests);
         totalPages = Math.max(1, result.pagination.totalPages);
-        page += 1;
-      } while (page <= totalPages);
+        current += 1;
+      } while (current <= totalPages);
       setRequests(all);
     } catch (err) {
       setError(err instanceof Error ? err.message : "Unable to load requests.");
@@ -81,30 +77,41 @@ export default function RequestsWorkspace({ role }: { role: UserRole }) {
     runInEffect(load);
   }, [load]);
 
-  const visibleRequests = useMemo(
+  const statuses: DonationStatus[] = isDonor
+    ? submissions.map((s) => s.donationStatus)
+    : requests.map((r) => r.status);
+
+  const visibleStatuses = useMemo(
     () =>
       status === "all"
-        ? requests
-        : requests.filter((request) => request.status === status),
-    [requests, status],
+        ? statuses
+        : statuses.filter((value) => value === status),
+    [statuses, status],
   );
 
   const counts = useMemo(
     () => ({
-      all: requests.length,
-      pending: requests.filter((r) => r.status === "pending").length,
-      inprogress: requests.filter((r) => r.status === "inprogress").length,
-      done: requests.filter((r) => r.status === "done").length,
-      canceled: requests.filter((r) => r.status === "canceled").length,
+      all: statuses.length,
+      pending: statuses.filter((s) => s === "pending").length,
+      inprogress: statuses.filter((s) => s === "inprogress").length,
+      done: statuses.filter((s) => s === "done").length,
+      canceled: statuses.filter((s) => s === "canceled").length,
     }),
-    [requests],
+    [statuses],
   );
 
-  const totalPages = Math.max(1, Math.ceil(visibleRequests.length / PAGE_SIZE));
+  const totalPages = Math.max(1, Math.ceil(visibleStatuses.length / PAGE_SIZE));
   const currentPage = Math.min(page, totalPages);
+  const displayedSubmissions = isDonor
+    ? submissions.filter((_, index) =>
+        status === "all" || submissions[index]?.donationStatus === status,
+      ).slice((currentPage - 1) * PAGE_SIZE, currentPage * PAGE_SIZE)
+    : [];
   const displayedRequests = isDonor
-    ? visibleRequests.slice((currentPage - 1) * PAGE_SIZE, currentPage * PAGE_SIZE)
-    : visibleRequests;
+    ? []
+    : requests.filter((_, index) =>
+        status === "all" || requests[index]?.status === status,
+      );
 
   const filterBar = (
     <div className="flex flex-wrap items-center justify-between gap-3">
@@ -144,8 +151,8 @@ export default function RequestsWorkspace({ role }: { role: UserRole }) {
       <span className="text-xs font-medium text-gray-400" aria-live="polite">
         {loading
           ? "Loading..."
-          : `${visibleRequests.length} ${
-              visibleRequests.length === 1 ? "request" : "requests"
+          : `${visibleStatuses.length} ${
+              visibleStatuses.length === 1 ? "request" : "requests"
             }`}
       </span>
     </div>
@@ -205,7 +212,7 @@ export default function RequestsWorkspace({ role }: { role: UserRole }) {
             Loading donation requests...
           </div>
         </section>
-      ) : error && requests.length === 0 ? (
+      ) : error && counts.all === 0 ? (
         <section className="rounded-xl border border-[#EEEEEE] bg-white p-5 shadow-[0_2px_12px_rgba(0,0,0,0.02)] sm:p-7">
           <div className="flex min-h-48 flex-col items-center justify-center gap-3 text-center">
             <p className="text-sm text-gray-500">
@@ -220,52 +227,43 @@ export default function RequestsWorkspace({ role }: { role: UserRole }) {
             </button>
           </div>
         </section>
+      ) : isDonor ? (
+        <DonorSubmissionTable
+          submissions={displayedSubmissions}
+          filterBar={filterBar}
+          showHeader={false}
+          emptyText={
+            status === "all"
+              ? "You haven't submitted any donation requests yet."
+              : `No ${FILTER_OPTIONS.find((o) => o.key === status)?.label.toLowerCase()} requests found.`
+          }
+        />
       ) : (
         <RequestTable
           requests={displayedRequests}
           role={role}
           onChanged={() => void load()}
-          onView={
-            isDonor
-              ? (request) => router.push(`/dashboard/donor/requests/${request.id}`)
-              : undefined
-          }
           title={status === "all" ? "All requests" : `${FILTER_OPTIONS.find((o) => o.key === status)?.label} requests`}
           emptyText={
             status === "all"
-              ? counts.all === 0
-                ? "You haven't created any donation requests yet."
-                : "No donation requests found."
+              ? "No donation requests found."
               : `No ${FILTER_OPTIONS.find((o) => o.key === status)?.label.toLowerCase()} requests found.${
                   counts.all > 0
                     ? ` You have ${counts.all} ${counts.all === 1 ? "request" : "requests"} in other statuses.`
                     : ""
                 }`
           }
-          emptyAction={
-            status !== "all" && counts.all > 0 ? (
-              <button
-                type="button"
-                onClick={() => setStatus("all")}
-                className="inline-flex h-9 items-center rounded-lg bg-[#FFF0F1] px-4 text-xs font-semibold text-[#C90019] hover:brightness-95"
-              >
-                Show all requests
-              </button>
-            ) : undefined
-          }
           filterBar={filterBar}
-          showHeader={!isDonor}
-          showHospital={isDonor}
-          actionStyle={isDonor ? "text" : "icons"}
+          showHeader
         />
       )}
 
-      {isDonor && visibleRequests.length > 0 && (
+      {isDonor && visibleStatuses.length > 0 && (
         <div className="mt-5 flex flex-wrap items-center justify-between gap-3">
           <p className="text-xs text-gray-500">
             Showing {(currentPage - 1) * PAGE_SIZE + 1}–
-            {Math.min(currentPage * PAGE_SIZE, visibleRequests.length)} of{" "}
-            {visibleRequests.length} requests
+            {Math.min(currentPage * PAGE_SIZE, visibleStatuses.length)} of{" "}
+            {visibleStatuses.length} requests
           </p>
           <div className="flex items-center gap-2">
             <button

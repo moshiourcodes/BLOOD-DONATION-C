@@ -1,16 +1,29 @@
 
 "use client";
 
-import { useEffect, useMemo, useState } from "react";
+import { useCallback, useEffect, useMemo, useState } from "react";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { authClient } from "@/lib/auth-client";
+import {
+  apiRequest,
+  apiRequestOptional,
+  formatStatus,
+  getStatusStyle,
+  runInEffect,
+  type DonationRequest,
+  type DonationStatus,
+  type PaginatedRequests,
+  type PublicDonationRequest,
+  type UserProfile,
+} from "@/lib/dashboard-api";
 import {
   ArrowLeft,
   ArrowRight,
   CalendarDays,
   ChevronDown,
   Droplet,
+  HeartHandshake,
   LoaderCircle,
   MapPin,
   RefreshCw,
@@ -18,35 +31,19 @@ import {
   SearchX,
   UserRound,
   X,
-  Phone,
   Info,
   Clock,
 } from "lucide-react";
 
-type DonationStatus = "pending" | "inprogress" | "done" | "canceled";
+const PAGE_SIZE = 9;
 
-interface Donor {
-  _id: string;
-  name: string;
-  phone?: string;
-  bloodGroup: string;
-  gender?: string;
-  district?: string;
-  upazila?: string;
-  donorLocation?: string;
-  donationDate?: string;
+type RequestCard = PublicDonationRequest & {
   donationStatus: DonationStatus;
-  donorInformation?: string;
-}
-
-interface DonorApiResponse {
-  success: boolean;
-  message?: string;
-  data: Donor[];
-}
-
-const API_URL =
-  process.env.NEXT_PUBLIC_API_URL || "http://localhost:8080";
+  donorName?: string;
+  donorEmail?: string;
+  respondingDonorPhone?: string;
+  respondedAt?: string;
+};
 
 const BLOOD_GROUPS = [
   "All",
@@ -60,9 +57,7 @@ const BLOOD_GROUPS = [
   "O-",
 ];
 
-const PAGE_SIZE = 9;
-
-function formatDate(date?: string) {
+function formatDate(date?: string | Date) {
   if (!date) return "Date not provided";
 
   const parsedDate = new Date(date);
@@ -78,37 +73,17 @@ function formatDate(date?: string) {
   });
 }
 
-function getLocation(donor: Donor) {
-  if (donor.donorLocation?.trim()) {
-    return donor.donorLocation;
-  }
-
-  const location = [donor.upazila, donor.district]
+function getLocation(request: RequestCard) {
+  const location = [request.recipientUpazila, request.recipientDistrict]
     .filter(Boolean)
     .join(", ");
 
   return location || "Location not provided";
 }
 
-function getStatusStyle(status: DonationStatus) {
-  switch (status) {
-    case "pending":
-      return "bg-[#FFF4D9] text-[#A16207]";
-    case "inprogress":
-      return "bg-[#E0F2FE] text-[#0369A1]";
-    case "done":
-      return "bg-[#DCFCE7] text-[#15803D]";
-    case "canceled":
-      return "bg-[#FEE2E2] text-[#B91C1C]";
-    default:
-      return "bg-gray-100 text-gray-600";
-  }
-}
-
 function getStatusLabel(status: DonationStatus) {
-  if (status === "inprogress") return "In Progress";
   if (status === "done") return "Completed";
-  return status.charAt(0).toUpperCase() + status.slice(1);
+  return formatStatus(status);
 }
 
 const PROTECTED_PATH = "/all-donation-requests";
@@ -118,8 +93,12 @@ export default function AllDonationRequestsPage() {
   const { data: session, isPending } = authClient.useSession();
   const isAuthenticated = Boolean(session?.user);
 
-  const [donors, setDonors] = useState<Donor[]>([]);
-  const [selectedDonor, setSelectedDonor] = useState<Donor | null>(null);
+  const [requests, setRequests] = useState<RequestCard[]>([]);
+  const [selectedRequest, setSelectedRequest] = useState<RequestCard | null>(null);
+  const [currentUser, setCurrentUser] = useState<UserProfile | null>(null);
+  const [responding, setResponding] = useState(false);
+  const [responseError, setResponseError] = useState("");
+  const [responseSuccess, setResponseSuccess] = useState("");
 
   const [search, setSearch] = useState("");
   const [bloodGroup, setBloodGroup] = useState("All");
@@ -139,88 +118,89 @@ export default function AllDonationRequestsPage() {
     );
   }, [isPending, isAuthenticated, router]);
 
-  // Fetch all donors from existing API only after the session is confirmed
+  const loadRequests = useCallback(async () => {
+    if (!isAuthenticated) return;
+    setLoading(true);
+    setError("");
+    try {
+      const all: RequestCard[] = [];
+      let currentPage = 1;
+      let totalPages = 1;
+      do {
+        const result = await apiRequestOptional<
+          PaginatedRequests<PublicDonationRequest>
+        >(`/api/v1/donation-requests?page=${currentPage}&limit=100`);
+        all.push(
+          ...result.requests.map((item) => ({
+            ...item,
+            donationStatus: item.status,
+          })),
+        );
+        totalPages = Math.max(1, result.pagination.totalPages);
+        currentPage += 1;
+      } while (currentPage <= totalPages);
+      setRequests(all);
+    } catch (err) {
+      setError(
+        err instanceof Error
+          ? err.message
+          : "Unable to load donation requests.",
+      );
+    } finally {
+      setLoading(false);
+    }
+  }, [isAuthenticated]);
+
+  // Fetch real donation requests from the backend only after session is confirmed
+  useEffect(() => {
+    runInEffect(loadRequests);
+  }, [loadRequests]);
+
+  // Verified authenticated user identity for own-request detection
   useEffect(() => {
     if (!isAuthenticated) return;
-
-    const controller = new AbortController();
-
-    const fetchDonors = async () => {
+    runInEffect(async () => {
       try {
-        setLoading(true);
-        setError("");
-
-        const response = await fetch(
-          `${API_URL}/api/v1/donors`,
-          {
-            cache: "no-store",
-            signal: controller.signal,
-          }
-        );
-
-        if (!response.ok) {
-          throw new Error(`API request failed: ${response.status}`);
-        }
-
-        const result: DonorApiResponse = await response.json();
-
-        if (!result.success || !Array.isArray(result.data)) {
-          throw new Error("Invalid donor API response.");
-        }
-
-        setDonors(result.data);
-      } catch (err) {
-        if (err instanceof Error && err.name === "AbortError") return;
-
-        setError(
-          err instanceof Error
-            ? err.message
-            : "Unable to load donor information."
-        );
-      } finally {
-        if (!controller.signal.aborted) {
-          setLoading(false);
-        }
+        setCurrentUser(await apiRequest<UserProfile>("/api/v1/users/me"));
+      } catch {
+        setCurrentUser(null);
       }
-    };
-
-    fetchDonors();
-
-    return () => controller.abort();
+    });
   }, [isAuthenticated]);
 
   // Close details modal using Escape
   useEffect(() => {
-    if (!selectedDonor) return;
+    if (!selectedRequest) return;
 
     const handleEscape = (event: KeyboardEvent) => {
-      if (event.key === "Escape") setSelectedDonor(null);
+      if (event.key === "Escape" && !responding) setSelectedRequest(null);
     };
 
     document.addEventListener("keydown", handleEscape);
 
     return () => document.removeEventListener("keydown", handleEscape);
-  }, [selectedDonor]);
+  }, [selectedRequest, responding]);
 
   // Search, filter and sort
-  const filteredDonors = useMemo(() => {
+  const filteredRequests = useMemo(() => {
     const query = search.trim().toLowerCase();
 
-    const filtered = donors.filter((donor) => {
+    const filtered = requests.filter((request) => {
       const matchesBlood =
-        bloodGroup === "All" || donor.bloodGroup === bloodGroup;
+        bloodGroup === "All" || request.bloodGroup === bloodGroup;
 
       const matchesStatus =
-        status === "All" || donor.donationStatus === status;
+        status === "All" || request.donationStatus === status;
 
       const searchableText = [
-        donor.name,
-        donor.phone,
-        donor.bloodGroup,
-        donor.district,
-        donor.upazila,
-        donor.donorLocation,
-        donor.donorInformation,
+        request.requesterName,
+        request.requesterEmail,
+        request.recipientName,
+        request.bloodGroup,
+        request.recipientDistrict,
+        request.recipientUpazila,
+        request.hospitalName,
+        request.requestMessage,
       ]
         .filter(Boolean)
         .join(" ")
@@ -234,19 +214,19 @@ export default function AllDonationRequestsPage() {
     });
 
     return [...filtered].sort((a, b) => {
-      const dateA = new Date(a.donationDate || 0).getTime();
-      const dateB = new Date(b.donationDate || 0).getTime();
+      const dateA = new Date(a.createdAt || a.donationDate || 0).getTime();
+      const dateB = new Date(b.createdAt || b.donationDate || 0).getTime();
 
       return sort === "oldest" ? dateA - dateB : dateB - dateA;
     });
-  }, [donors, search, bloodGroup, status, sort]);
+  }, [requests, search, bloodGroup, status, sort]);
 
   const totalPages = Math.max(
     1,
-    Math.ceil(filteredDonors.length / PAGE_SIZE)
+    Math.ceil(filteredRequests.length / PAGE_SIZE)
   );
 
-  const currentDonors = filteredDonors.slice(
+  const currentRequests = filteredRequests.slice(
     (page - 1) * PAGE_SIZE,
     page * PAGE_SIZE
   );
@@ -277,6 +257,67 @@ export default function AllDonationRequestsPage() {
   const updateSort = (value: string) => {
     setSort(value);
     setPage(1);
+  };
+
+  const isOwnRequest = Boolean(
+    selectedRequest &&
+      currentUser &&
+      selectedRequest.requesterId &&
+      selectedRequest.requesterId === currentUser.id,
+  );
+
+  const canRespond = Boolean(
+    selectedRequest &&
+      selectedRequest.donationStatus === "pending" &&
+      !isOwnRequest &&
+      currentUser?.role === "donor",
+  );
+
+  const respond = async () => {
+    if (!selectedRequest || responding) return;
+    setResponding(true);
+    setResponseError("");
+    setResponseSuccess("");
+    try {
+      const updated = await apiRequest<DonationRequest>(
+        `/api/v1/donation-requests/${selectedRequest.id}/respond`,
+        { method: "POST" },
+      );
+      setSelectedRequest((current) =>
+        current
+          ? {
+              ...current,
+              donationStatus: updated.status,
+              donorName: updated.donorName,
+              donorEmail: updated.donorEmail,
+              respondingDonorPhone: updated.respondingDonorPhone,
+              respondedAt: updated.respondedAt,
+            }
+          : current,
+      );
+      setResponseSuccess("Thank you for responding! You are now assigned to this request.");
+      await loadRequests();
+    } catch (err) {
+      const message =
+        err instanceof Error ? err.message : "Unable to respond to this request.";
+      setResponseError(message);
+      if (/no longer available|not.*pending/i.test(message)) {
+        try {
+          const statusData = await apiRequest<{
+            id: string;
+            status: DonationStatus;
+          }>(`/api/v1/donation-requests/${selectedRequest.id}/status`);
+          setSelectedRequest((current) =>
+            current ? { ...current, donationStatus: statusData.status } : current,
+          );
+          await loadRequests();
+        } catch {
+          // Keep the displayed error; the user can refresh manually.
+        }
+      }
+    } finally {
+      setResponding(false);
+    }
   };
 
   if (isPending || !isAuthenticated) {
@@ -320,7 +361,7 @@ export default function AllDonationRequestsPage() {
               </h1>
 
               <p className="mt-2 text-sm text-gray-600 sm:text-base">
-                Browse all registered blood donors and help save lives.
+                Browse blood donation requests and respond to help someone in need.
               </p>
             </div>
 
@@ -344,7 +385,7 @@ export default function AllDonationRequestsPage() {
               type="text"
               value={search}
               onChange={(event) => updateSearch(event.target.value)}
-              placeholder="Search by donor name, district or location..."
+              placeholder="Search by requester, recipient, district or location..."
               className="h-12 w-full rounded-xl border border-gray-200 bg-white pl-11 pr-4 text-sm outline-none focus:border-[#C90019] focus:ring-4 focus:ring-[#C90019]/10"
             />
           </div>
@@ -376,7 +417,7 @@ export default function AllDonationRequestsPage() {
           <div className="relative">
             <Clock
               size={18}
-              className="absolute left-4 top-1/2 -translate-y-1/2 text-gray-500"
+              className="absolute left-4 top-1/2 -translate-y-1/2 text-[#C90019]"
             />
 
             <select
@@ -412,13 +453,13 @@ export default function AllDonationRequestsPage() {
           <p className="text-sm font-medium text-gray-700">
             Showing{" "}
             <span className="font-bold text-[#151C28]">
-              {filteredDonors.length === 0
+              {filteredRequests.length === 0
                 ? 0
                 : (page - 1) * PAGE_SIZE + 1}
               {" - "}
-              {Math.min(page * PAGE_SIZE, filteredDonors.length)}
+              {Math.min(page * PAGE_SIZE, filteredRequests.length)}
             </span>{" "}
-            of {filteredDonors.length} donors
+            of {filteredRequests.length} requests
           </p>
 
           <div className="flex items-center gap-3">
@@ -449,7 +490,7 @@ export default function AllDonationRequestsPage() {
               className="animate-spin text-[#C90019]"
             />
             <p className="mt-4 text-sm font-medium text-gray-600">
-              Loading all donors...
+              Loading all donation requests...
             </p>
           </div>
         )}
@@ -460,19 +501,19 @@ export default function AllDonationRequestsPage() {
             <SearchX size={35} className="mx-auto text-red-500" />
 
             <h2 className="mt-4 text-xl font-bold text-gray-900">
-              Unable to load donors
+              Unable to load donation requests
             </h2>
 
             <p className="mt-2 text-sm text-gray-600">{error}</p>
           </div>
         )}
 
-        {/* Donor Cards */}
-        {!loading && !error && currentDonors.length > 0 && (
+        {/* Request Cards */}
+        {!loading && !error && currentRequests.length > 0 && (
           <div className="grid grid-cols-1 gap-5 md:grid-cols-2 lg:grid-cols-3">
-            {currentDonors.map((donor) => (
+            {currentRequests.map((request) => (
               <article
-                key={donor._id}
+                key={request.id}
                 className="flex min-h-52 flex-col rounded-2xl border border-gray-200 bg-white p-5 shadow-sm transition hover:-translate-y-1 hover:shadow-lg"
               >
                 <div className="flex items-center justify-between gap-3">
@@ -483,44 +524,48 @@ export default function AllDonationRequestsPage() {
                     />
 
                     <h2 className="text-2xl font-extrabold text-[#B90019]">
-                      {donor.bloodGroup}
+                      {request.bloodGroup}
                     </h2>
                   </div>
 
                   <span
                     className={`rounded-full px-3 py-1.5 text-xs font-bold ${getStatusStyle(
-                      donor.donationStatus
+                      request.donationStatus
                     )}`}
                   >
-                    {getStatusLabel(donor.donationStatus)}
+                    {getStatusLabel(request.donationStatus)}
                   </span>
                 </div>
 
                 <h3 className="mt-4 font-bold text-[#151C28]">
-                  {donor.name}
+                  {request.requesterName}
                 </h3>
 
                 <p className="mt-1 line-clamp-2 text-sm leading-6 text-gray-600">
-                  {donor.donorInformation ||
-                    "Available to donate blood."}
+                  {request.requestMessage ||
+                    `Blood needed for ${request.recipientName}.`}
                 </p>
 
                 <div className="mt-4 flex items-center gap-2 text-sm text-gray-600">
                   <MapPin size={16} className="shrink-0" />
                   <span className="line-clamp-1">
-                    {getLocation(donor)}
+                    {getLocation(request)}
                   </span>
                 </div>
 
                 <div className="mt-2 flex items-center gap-2 text-sm text-gray-600">
                   <CalendarDays size={16} className="shrink-0" />
-                  <span>{formatDate(donor.donationDate)}</span>
+                  <span>{formatDate(request.donationDate)}</span>
                 </div>
 
                 <div className="mt-auto flex justify-end pt-5">
                   <button
                     type="button"
-                    onClick={() => setSelectedDonor(donor)}
+                    onClick={() => {
+                      setResponseError("");
+                      setResponseSuccess("");
+                      setSelectedRequest(request);
+                    }}
                     className="inline-flex h-10 items-center gap-2 rounded-lg border border-[#C90019] px-4 text-sm font-bold text-[#C90019] transition hover:bg-[#C90019] hover:text-white"
                   >
                     View Details
@@ -533,7 +578,7 @@ export default function AllDonationRequestsPage() {
         )}
 
         {/* Empty State */}
-        {!loading && !error && filteredDonors.length === 0 && (
+        {!loading && !error && filteredRequests.length === 0 && (
           <div className="rounded-2xl border border-dashed border-[#E8B5BD] bg-white px-5 py-16 text-center">
             <SearchX
               size={38}
@@ -541,7 +586,7 @@ export default function AllDonationRequestsPage() {
             />
 
             <h2 className="mt-4 text-xl font-bold text-[#151C28]">
-              No Donors Found
+              No Donation Requests Found
             </h2>
 
             <p className="mt-2 text-sm text-gray-500">
@@ -602,169 +647,195 @@ export default function AllDonationRequestsPage() {
         )}
       </section>
 
-      {/* Donor Details Modal */}
-      {selectedDonor && (
+      {/* Donation Request Details Modal */}
+      {selectedRequest && (
         <div
           className="fixed inset-0 z-50 flex items-center justify-center overflow-y-auto bg-[#111827]/65 px-4 py-6 backdrop-blur-sm"
           onMouseDown={(event) => {
-            if (event.target === event.currentTarget) {
-              setSelectedDonor(null);
+            if (event.target === event.currentTarget && !responding) {
+              setSelectedRequest(null);
             }
           }}
         >
           <div
             role="dialog"
             aria-modal="true"
-            aria-labelledby="donor-details-title"
+            aria-labelledby="donation-details-title"
             className="my-auto w-full max-w-2xl overflow-hidden rounded-2xl bg-white shadow-2xl"
           >
-            <div className="flex items-center justify-between border-b border-gray-100 p-5 sm:p-7">
-              <div>
-                <h2
-                  id="donor-details-title"
-                  className="text-xl font-extrabold text-[#151C28] sm:text-2xl"
-                >
-                  Donor Details
-                </h2>
-                <p className="mt-1 text-sm text-gray-500">
-                  Complete donor information
-                </p>
-              </div>
-
+            <div className="relative px-6 pb-8 pt-9 sm:px-10 sm:pb-10 sm:pt-10">
+              {/* Close button */}
               <button
                 type="button"
-                onClick={() => setSelectedDonor(null)}
+                disabled={responding}
+                onClick={() => setSelectedRequest(null)}
                 aria-label="Close details"
-                className="flex h-10 w-10 items-center justify-center rounded-full bg-gray-100 text-gray-600 hover:bg-[#FFF0F2] hover:text-[#C90019]"
+                className="absolute right-5 top-5 flex h-10 w-10 items-center justify-center rounded-full bg-gray-50 text-gray-500 transition hover:bg-[#FFF0F1] hover:text-[#C90019] disabled:opacity-50"
               >
                 <X size={20} />
               </button>
-            </div>
 
-            <div className="space-y-5 p-5 sm:p-7">
-              <div className="flex items-center justify-between rounded-xl bg-[#FFF0F2] p-5">
-                <div className="flex items-center gap-3">
-                  <Droplet
-                    size={36}
-                    className="fill-[#C90019] text-[#C90019]"
-                  />
-                  <div>
-                    <p className="text-xs text-gray-600">Blood Group</p>
-                    <h3 className="text-3xl font-extrabold text-[#B90019]">
-                      {selectedDonor.bloodGroup}
-                    </h3>
+              {/* Blood group */}
+              <div className="mb-6 flex h-[65px] w-[65px] items-center justify-center rounded-2xl bg-[#FFF0F1] text-[22px] font-bold text-[#A90019]">
+                {selectedRequest.bloodGroup}
+              </div>
+
+              {/* Heading */}
+              <p className="mb-4 text-[11px] font-bold uppercase tracking-[2.5px] text-gray-400">
+                Donation Request
+              </p>
+
+              <h2
+                id="donation-details-title"
+                className="text-[30px] font-medium tracking-tight text-[#252525] sm:text-[36px]"
+              >
+                {selectedRequest.recipientName}
+              </h2>
+
+              <p className="mt-3 text-[14px] text-gray-500 sm:text-[15px]">
+                {selectedRequest.hospitalName || "Hospital not provided"}
+              </p>
+
+              {/* Information grid */}
+              <div className="mt-8 grid grid-cols-1 gap-x-8 gap-y-6 rounded-xl bg-[#FAF9F7] px-5 py-6 sm:grid-cols-2 sm:px-6">
+                <div>
+                  <p className="mb-2 text-[11px] font-medium uppercase tracking-wider text-gray-400">
+                    Location
+                  </p>
+                  <p className="text-[14px] font-semibold text-[#333333]">
+                    {getLocation(selectedRequest)}
+                  </p>
+                  <p className="mt-1 text-[12px] text-gray-500">
+                    {selectedRequest.fullAddress || "Address not provided"}
+                  </p>
+                </div>
+
+                <div>
+                  <p className="mb-2 text-[11px] font-medium uppercase tracking-wider text-gray-400">
+                    When
+                  </p>
+                  <p className="text-[14px] font-semibold text-[#333333]">
+                    {formatDate(selectedRequest.donationDate)}
+                  </p>
+                  {selectedRequest.donationTime && (
+                    <p className="mt-1 text-[12px] text-gray-500">
+                      {selectedRequest.donationTime}
+                    </p>
+                  )}
+                </div>
+
+                <div>
+                  <p className="mb-2 text-[11px] font-medium uppercase tracking-wider text-gray-400">
+                    Requested by
+                  </p>
+                  <div className="flex items-center gap-2">
+                    <UserRound size={15} className="text-gray-400" />
+                    <p className="text-[14px] font-semibold text-[#333333]">
+                      {selectedRequest.requesterName}
+                    </p>
                   </div>
+                  <p className="mt-1 text-[12px] text-gray-500">
+                    {selectedRequest.requesterEmail}
+                  </p>
                 </div>
 
-                <span
-                  className={`rounded-full px-3 py-2 text-xs font-bold ${getStatusStyle(
-                    selectedDonor.donationStatus
-                  )}`}
-                >
-                  {getStatusLabel(selectedDonor.donationStatus)}
-                </span>
-              </div>
-
-              <div className="grid gap-4 sm:grid-cols-2">
-                <DetailItem
-                  icon={<UserRound size={19} />}
-                  label="Donor Name"
-                  value={selectedDonor.name}
-                />
-
-                <DetailItem
-                  icon={<Phone size={19} />}
-                  label="Phone Number"
-                  value={selectedDonor.phone || "Not provided"}
-                />
-
-                <DetailItem
-                  icon={<MapPin size={19} />}
-                  label="District"
-                  value={selectedDonor.district || "Not provided"}
-                />
-
-                <DetailItem
-                  icon={<MapPin size={19} />}
-                  label="Upazila"
-                  value={selectedDonor.upazila || "Not provided"}
-                />
-
-                <DetailItem
-                  icon={<CalendarDays size={19} />}
-                  label="Donation Date"
-                  value={formatDate(selectedDonor.donationDate)}
-                />
-
-                <DetailItem
-                  icon={<UserRound size={19} />}
-                  label="Gender"
-                  value={selectedDonor.gender || "Not provided"}
-                />
-              </div>
-
-              <div className="rounded-xl border border-gray-200 p-5">
-                <div className="mb-3 flex items-center gap-2">
-                  <Info size={19} className="text-[#C90019]" />
-                  <h3 className="font-bold text-[#151C28]">
-                    Additional Information
-                  </h3>
+                <div>
+                  <p className="mb-2 text-[11px] font-medium uppercase tracking-wider text-gray-400">
+                    Status
+                  </p>
+                  <span
+                    className={`inline-flex rounded-lg px-3 py-2 text-xs font-bold ${getStatusStyle(
+                      selectedRequest.donationStatus
+                    )}`}
+                  >
+                    {getStatusLabel(selectedRequest.donationStatus)}
+                  </span>
                 </div>
 
-                <p className="text-sm leading-7 text-gray-600">
-                  {selectedDonor.donorInformation ||
+                {selectedRequest.donationStatus === "inprogress" &&
+                  selectedRequest.donorName && (
+                    <div className="sm:col-span-2">
+                      <p className="mb-2 text-[11px] font-medium uppercase tracking-wider text-gray-400">
+                        Responding donor
+                      </p>
+                      <div className="flex items-center gap-2">
+                        <HeartHandshake size={15} className="text-[#C90019]" />
+                        <p className="text-[14px] font-semibold text-[#333333]">
+                          {selectedRequest.donorName}
+                        </p>
+                      </div>
+                      <p className="mt-1 text-[12px] text-gray-500">
+                        {selectedRequest.donorEmail}
+                        {selectedRequest.respondingDonorPhone
+                          ? ` · ${selectedRequest.respondingDonorPhone}`
+                          : ""}
+                      </p>
+                    </div>
+                  )}
+              </div>
+
+              {/* Message */}
+              <div className="mt-8">
+                <p className="mb-4 text-[11px] font-medium uppercase tracking-[1.5px] text-gray-400">
+                  Message from the family
+                </p>
+
+                <p className="text-[14px] leading-7 text-gray-500">
+                  {selectedRequest.requestMessage ||
                     "No additional information provided."}
                 </p>
               </div>
-            </div>
 
-            <div className="flex flex-col-reverse justify-end gap-3 border-t border-gray-100 p-5 sm:flex-row sm:px-7">
-              <button
-                type="button"
-                onClick={() => setSelectedDonor(null)}
-                className="h-11 rounded-xl border border-gray-300 px-6 text-sm font-bold text-gray-600 hover:bg-gray-50"
-              >
-                Close
-              </button>
-
-              {selectedDonor.phone && (
-                <a
-                  href={`tel:${selectedDonor.phone}`}
-                  className="inline-flex h-11 items-center justify-center gap-2 rounded-xl bg-[#C90019] px-6 text-sm font-bold text-white hover:bg-[#A90015]"
+              {responseSuccess && (
+                <p
+                  role="status"
+                  className="mt-6 rounded-lg border border-green-200 bg-green-50 px-4 py-3 text-sm font-medium text-green-700"
                 >
-                  <Phone size={17} />
-                  Contact Donor
-                </a>
+                  {responseSuccess}
+                </p>
+              )}
+
+              {responseError && (
+                <p
+                  role="alert"
+                  className="mt-6 rounded-lg border border-red-200 bg-red-50 px-4 py-3 text-sm font-medium text-red-700"
+                >
+                  {responseError}
+                </p>
+              )}
+
+              {isOwnRequest && selectedRequest.donationStatus === "pending" && (
+                <p className="mt-6 rounded-lg bg-[#FFF0F1] px-4 py-3 text-sm font-medium text-[#B90019]">
+                  You cannot donate to your own blood request.
+                </p>
+              )}
+
+              {canRespond && (
+                <button
+                  type="button"
+                  disabled={responding}
+                  onClick={() => void respond()}
+                  className="mt-8 flex h-[62px] w-full items-center justify-center gap-2 rounded-xl bg-[#C94B4B] px-5 text-[14px] font-bold text-white shadow-sm transition hover:bg-[#B90019] active:scale-[0.99] disabled:cursor-not-allowed disabled:opacity-60 sm:text-[15px]"
+                >
+                  {responding ? (
+                    <LoaderCircle size={18} className="animate-spin" />
+                  ) : (
+                    <HeartHandshake size={19} />
+                  )}
+                  I can donate — respond to request
+                </button>
+              )}
+
+              {!canRespond && !isOwnRequest && selectedRequest.donationStatus !== "pending" && (
+                <div className="mt-8 flex items-center justify-center gap-2 rounded-xl bg-[#FAF9F7] px-4 py-4 text-sm text-gray-500">
+                  <Info size={17} />
+                  This request is no longer open for responses.
+                </div>
               )}
             </div>
           </div>
         </div>
       )}
     </main>
-  );
-}
-
-function DetailItem({
-  icon,
-  label,
-  value,
-}: {
-  icon: React.ReactNode;
-  label: string;
-  value: string;
-}) {
-  return (
-    <div className="flex items-start gap-3 rounded-xl border border-gray-100 p-4">
-      <div className="flex h-10 w-10 shrink-0 items-center justify-center rounded-lg bg-[#FFF0F2] text-[#C90019]">
-        {icon}
-      </div>
-
-      <div className="min-w-0">
-        <p className="text-xs text-gray-500">{label}</p>
-        <p className="mt-1 break-words text-sm font-semibold text-[#171717]">
-          {value}
-        </p>
-      </div>
-    </div>
   );
 }

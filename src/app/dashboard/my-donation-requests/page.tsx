@@ -21,7 +21,7 @@ export default function MyDonationRequestsRedirectPage() {
     }
     router.replace(
       session.user.role === "donor"
-        ? "/dashboard/donor/requests"
+        ? "/dashboard/donor/my-requests"
         : "/dashboard/donor",
     );
   }, [isPending, session, router]);

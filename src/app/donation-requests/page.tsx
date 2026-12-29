@@ -13,14 +13,14 @@ import {
 } from "lucide-react";
 
 import { authClient } from "@/lib/auth-client";
-import { API_URL, getAuthHeaders, type DonorRegistration } from "@/lib/dashboard-api";
+import { API_URL, getAuthHeaders } from "@/lib/dashboard-api";
 
-const DONOR_API_URL = `${API_URL}/api/v1/donors`;
+const DONOR_SUBMISSION_API_URL = `${API_URL}/api/v1/donor-submissions`;
 
 interface DonorApiResponse {
   success?: boolean;
   message?: string;
-  data?: DonorRegistration & { _id?: string };
+  data?: { id?: string; _id?: string } | null;
 }
 
 const bloodGroups = [
@@ -132,7 +132,7 @@ export default function DonationRequestsPage() {
 
     try {
       const headers = await getAuthHeaders();
-      const response = await fetch(DONOR_API_URL, {
+      const response = await fetch(DONOR_SUBMISSION_API_URL, {
         method: "POST",
         headers,
         body: JSON.stringify(payload),
@@ -149,7 +149,7 @@ export default function DonationRequestsPage() {
       if (!response.ok || !result?.success || !(result.data?.id || result.data?._id)) {
         setSubmitError(
           result?.message ||
-            `Donor registration failed (HTTP ${response.status}). Please try again.`
+            `Donor submission failed (HTTP ${response.status}). Please try again.`
         );
         return;
       }

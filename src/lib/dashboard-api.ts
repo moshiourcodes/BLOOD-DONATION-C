@@ -11,6 +11,7 @@ export type UserStatus = "active" | "blocked";
 
 export interface DonationRequest {
   id: string;
+  requesterId?: string;
   requesterName: string;
   requesterEmail: string;
   recipientName: string;
@@ -25,8 +26,33 @@ export interface DonationRequest {
   status: DonationStatus;
   donorName?: string;
   donorEmail?: string;
+  respondingDonorId?: string;
+  respondingDonorName?: string;
+  respondingDonorEmail?: string;
+  respondingDonorPhone?: string;
+  respondedAt?: string;
+  completedAt?: string;
   createdAt?: string;
   updatedAt?: string;
+}
+
+/** Public pending-request projection used by All Donation Requests. */
+export interface PublicDonationRequest {
+  id: string;
+  requesterId: string;
+  requesterName: string;
+  requesterEmail: string;
+  recipientName: string;
+  recipientDistrict: string;
+  recipientUpazila: string;
+  hospitalName: string;
+  fullAddress: string;
+  bloodGroup: string;
+  donationDate: string;
+  donationTime: string;
+  requestMessage: string;
+  status: DonationStatus;
+  createdAt?: string;
 }
 
 export interface PaginatedRequests<T> {
@@ -69,6 +95,33 @@ export interface DonorRegistration {
   registrationDate: string | null;
   createdAt: string | null;
   updatedAt: string | null;
+}
+
+/**
+ * An individual donation submission created by the public
+ * "Become a Blood Donor" form (collection `donorsubmissions`).
+ */
+export interface DonorSubmission {
+  id: string;
+  userId: string;
+  donorName: string;
+  donorEmail: string;
+  phone: string;
+  bloodGroup: string;
+  gender?: string;
+  district: string;
+  upazila: string;
+  donorInformation: string;
+  donationDate: string | null;
+  submissionDate: string;
+  donationStatus: DonationStatus;
+  createdAt: string;
+  updatedAt: string;
+}
+
+export interface DonorSubmissionListResponse {
+  submissions: DonorSubmission[];
+  pagination: { page: number; limit: number; total: number; totalPages: number };
 }
 
 /** Shape of a record returned by `GET /api/v1/donors`. */
@@ -229,6 +282,23 @@ export const fetchOwnDonationRequests = async (
   apiRequest<PaginatedRequests<DonationRequest>>(
     `/api/v1/donation-requests/my-requests?page=${page}&limit=${limit}`,
   );
+
+/** Authenticated donor's own individual donation submissions. */
+export const fetchMyDonorSubmissions = async (
+  page = 1,
+  limit = 100,
+): Promise<DonorSubmissionListResponse> =>
+  apiRequest<DonorSubmissionListResponse>(
+    `/api/v1/donor-submissions/my-submissions?page=${page}&limit=${limit}`,
+  );
+
+/** Atomically respond to a pending request as the authenticated donor. */
+export const respondToDonationRequest = async (
+  id: string,
+): Promise<DonationRequest> =>
+  apiRequest<DonationRequest>(`/api/v1/donation-requests/${id}/respond`, {
+    method: "POST",
+  });
 
 export const getStatusStyle = (status: DonationStatus): string => {
   switch (status) {

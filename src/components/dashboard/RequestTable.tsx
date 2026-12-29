@@ -230,12 +230,15 @@ export default function RequestTable({
                     >
                       {formatStatus(request.status)}
                     </span>
-                    {request.status === "inprogress" && request.donorName && (
-                      <div className="mt-2 space-y-0.5 text-[10px] text-gray-400">
-                        <p>Donor: {request.donorName}</p>
-                        <p>{request.donorEmail}</p>
-                      </div>
-                    )}
+                    {(request.status === "inprogress" ||
+                      request.status === "done" ||
+                      request.respondingDonorId) &&
+                      request.donorName && (
+                        <div className="mt-2 space-y-0.5 text-[10px] text-gray-400">
+                          <p>Donor: {request.donorName}</p>
+                          <p>{request.donorEmail}</p>
+                        </div>
+                      )}
                   </td>
                   <td className="px-4 py-5">
                     {isTextActions ? (
@@ -387,12 +390,32 @@ export default function RequestTable({
             <Detail label="Date" value={viewing.donationDate} />
             <Detail label="Time" value={viewing.donationTime} />
             <Detail label="Status" value={formatStatus(viewing.status)} />
-            {viewing.status === "inprogress" && viewing.donorName && (
-              <Detail
-                label="Donor"
-                value={`${viewing.donorName} (${viewing.donorEmail ?? ""})`}
-              />
-            )}
+            {(viewing.status === "inprogress" ||
+              viewing.status === "done" ||
+              viewing.respondingDonorId) &&
+              viewing.donorName && (
+                <>
+                  <Detail
+                    label="Donor"
+                    value={`${viewing.donorName} (${viewing.donorEmail ?? ""})`}
+                  />
+                  {viewing.respondingDonorPhone && (
+                    <Detail label="Donor phone" value={viewing.respondingDonorPhone} />
+                  )}
+                  {viewing.respondedAt && (
+                    <Detail
+                      label="Responded at"
+                      value={new Date(viewing.respondedAt).toLocaleString()}
+                    />
+                  )}
+                  {viewing.completedAt && (
+                    <Detail
+                      label="Completed at"
+                      value={new Date(viewing.completedAt).toLocaleString()}
+                    />
+                  )}
+                </>
+              )}
             <div className="sm:col-span-2">
               <Detail label="Request message" value={viewing.requestMessage} />
             </div>
