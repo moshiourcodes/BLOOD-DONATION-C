@@ -64,11 +64,19 @@ export default function SignInPage() {
         return;
       }
 
-      // Read the role from Better Auth's database-backed sign-in response
-      // (or session), never from query parameters or form inputs.
-      const role =
-        result.data?.user?.role ??
-        (await authClient.getSession()).data?.user?.role;
+      // Verify the session cookie was actually persisted before redirecting.
+      const sessionResult = await authClient.getSession();
+      const sessionUser = sessionResult.data?.user;
+      if (!sessionUser) {
+        setError(
+          "Sign-in succeeded but your session could not be saved. Please check your browser's cookie settings and try again.",
+        );
+        return;
+      }
+
+      // Read the role from Better Auth's database-backed session, never from
+      // query parameters or form inputs.
+      const role = result.data?.user?.role ?? sessionUser.role;
       const redirectTarget =
         explicitRedirect ??
         (typeof role === "string" ? DASHBOARD_BY_ROLE[role] : undefined) ??

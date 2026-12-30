@@ -202,9 +202,13 @@ export interface ApiResult<T> {
 
 /** Attach the Better Auth JWT required by all private dashboard APIs. */
 export const getAuthHeaders = async (): Promise<HeadersInit> => {
+  // `/api/auth/token` requires an authenticated session cookie; calling it
+  // before a valid session exists returns 401 by design.
   const result = await authClient.token();
   const token = result.data?.token;
-  if (!token) throw new Error("Unable to obtain an authentication token.");
+  if (!token) {
+    throw new Error("Your session is missing or expired. Please sign in again.");
+  }
   return { Authorization: `Bearer ${token}`, "Content-Type": "application/json" };
 };
 
