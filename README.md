@@ -1,36 +1,132 @@
-This is a [Next.js](https://nextjs.org) project bootstrapped with [`create-next-app`](https://nextjs.org/docs/app/api-reference/cli/create-next-app).
+# BloodBondu – Frontend
+
+## Project Name
+**BloodBondu**
+
+## Live Website
+🌐 https://bloodbondhu-one.vercel.app
+
+## Project Purpose
+BloodBondu is a blood donation platform designed to connect blood donors with people who urgently need blood. It provides an easy-to-use interface where users can register, find donors, create blood requests, and contribute to saving lives.
+
+## Key Features
+
+- **User Authentication:** Secure Sign Up and Sign In functionality.
+- **Role-Based Dashboards:** Dedicated dashboards for Admin, Donor, and Volunteer.
+- **Find Blood Donors:** Search for donors based on blood group and location.
+- **Blood Donation Requests:** Browse available blood requests and view request details.
+- **Become a Donor:** Register and submit donor information.
+- **Donation Management:** View and manage personal donation requests.
+- **Donor Response:** Allow eligible donors to respond to blood requests.
+- **Funding:** Support the platform through online donations.
+- **Responsive Design:** Optimized for desktop, tablet, and mobile devices.
+- **User Profile:** Manage account information and profile details.
+
+## Technology Stack
+
+- Next.js
+- React.js
+- TypeScript
+- Tailwind CSS
+- Shadcn UI
+- Lucide React
+
+## NPM Packages Used
+
+The frontend uses the following core packages and UI libraries:
+
+| Package | Purpose |
+|---|---|
+| `next` | React framework and application routing |
+| `react` | UI development |
+| `react-dom` | React DOM rendering |
+| `typescript` | Type safety |
+| `tailwindcss` | Styling and responsive design |
+| `lucide-react` | Icons |
+| `@radix-ui/*` | Accessible UI primitives used by Shadcn UI |
+
+Additional packages are used for authentication, forms, validation, notifications, and other application functionality as configured in `package.json`.
 
 ## Getting Started
 
-First, run the development server:
+### 1. Clone the Repository
+
+```bash
+git clone <YOUR_REPOSITORY_URL>
+```
+
+### 2. Navigate to the Frontend Directory
+
+```bash
+cd web
+```
+
+### 3. Install Dependencies
+
+```bash
+npm install
+```
+
+### 4. Configure Environment Variables
+
+Create a `.env.local` file inside the `web/` directory:
+
+```env
+NEXT_PUBLIC_API_URL=http://localhost:8080
+NEXT_PUBLIC_AUTH_URL=http://localhost:8080
+NEXT_PUBLIC_STRIPE_PUBLISHABLE_KEY=your_publishable_key
+```
+
+Use your actual local backend URL and public Stripe key. Never put private API secrets in frontend environment variables.
+
+### 5. Run the Development Server
 
 ```bash
 npm run dev
-# or
-yarn dev
-# or
-pnpm dev
-# or
-bun dev
 ```
 
-Open [http://localhost:3000](http://localhost:3000) with your browser to see the result.
+Open http://localhost:3000 in your browser.
 
-You can start editing the page by modifying `app/page.tsx`. The page auto-updates as you edit the file.
+## Production Build
 
-This project uses [`next/font`](https://nextjs.org/docs/app/building-your-application/optimizing/fonts) to automatically optimize and load [Geist](https://vercel.com/font), a new font family for Vercel.
+To create a production build:
 
-## Learn More
+```bash
+npm run build
+```
 
-To learn more about Next.js, take a look at the following resources:
+To run the production server:
 
-- [Next.js Documentation](https://nextjs.org/docs) - learn about Next.js features and API.
-- [Learn Next.js](https://nextjs.org/learn) - an interactive Next.js tutorial.
+```bash
+npm start
+```
 
-You can check out [the Next.js GitHub repository](https://github.com/vercel/next.js) - your feedback and contributions are welcome!
+## Deployment
 
-## Deploy on Vercel
+The frontend is deployed on **Vercel**.
 
-The easiest way to deploy your Next.js app is to use the [Vercel Platform](https://vercel.com/new?utm_medium=default-template&filter=next.js&utm_source=create-next-app&utm_campaign=create-next-app-readme) from the creators of Next.js.
+Live URL: https://bloodbondhu-one.vercel.app
 
-Check out our [Next.js deployment documentation](https://nextjs.org/docs/app/building-your-application/deploying) for more details.
+## Project Structure
+
+```text
+web/
+├── public/
+├── src/
+│   ├── app/
+│   ├── components/
+│   ├── hooks/
+│   ├── lib/
+│   └── ...
+├── .env.example
+├── next.config.ts
+├── package.json
+├── tsconfig.json
+└── README.md
+```
+
+## Mission
+
+**Your Community. Your Chance to Save a Life.**
+
+BloodBondu aims to make blood donation easier, faster, and more accessible by connecting donors and recipients through technology.
